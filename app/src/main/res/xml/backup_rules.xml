@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<full-backup-content>
+    <exclude domain="file" path="encrypted_scans" />
+    <exclude domain="file" path="handoff" />
+    <exclude domain="sharedpref" path="skoolzz_secure_prefs.xml" />
+</full-backup-content>

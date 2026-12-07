@@ -1,0 +1,8 @@
+{
+  "name": "$koolZZ HS",
+  "description": "Digitale Schul- und Lernplattform für die Klasse PFA 26.27b mit Stundenplan, Pausentimer, CE-Lernordnern, Fachbuch, Docs, Scanner-Import und KI.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}

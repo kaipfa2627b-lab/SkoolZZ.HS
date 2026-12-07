@@ -1,0 +1,16 @@
+# $koolZZ HS Supabase CLI Project Configuration
+project_id = "skoolzz-hs"
+
+[api]
+enabled = true
+port = 54321
+
+[db]
+port = 54322
+major_version = 15
+
+[functions.skoolzz-ai]
+verify_jwt = false
+
+[functions.send-super-puk]
+verify_jwt = false

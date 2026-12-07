@@ -1,0 +1,14 @@
+<resources>
+    <string name="app_name">$koolZZ HS</string>
+    <string name="class_name">PFA 26.27b</string>
+    <string name="menu_open_description">Menü öffnen</string>
+    <string name="menu_close_description">Menü schließen</string>
+    <string name="search_placeholder">Alles durchsuchen (PDF, CE, Fachbuch, Docs)…</string>
+    <string name="dashboard_title">Dashboard</string>
+    <string name="edit_dashboard">Dashboard bearbeiten</string>
+    <string name="done">Fertig</string>
+    <string name="restore_default_layout">Standardlayout wiederherstellen</string>
+    <string name="privacy_mode_blocked">Datenschutzmodus aktiv: Externe KI-Verarbeitung ist blockiert.</string>
+    <string name="scanner_notification_channel">Scanner &amp; Lernhinweise</string>
+    <string name="scanner_open_in_main">In $koolZZ HS öffnen</string>
+</resources>
