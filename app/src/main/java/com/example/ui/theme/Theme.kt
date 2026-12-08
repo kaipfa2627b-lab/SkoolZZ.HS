@@ -17,6 +17,8 @@ data class SkoolzzExtendedColors(
     val neonBorder: Color,
     val accentViolet: Color,
     val accentPink: Color,
+    val accentAmber: Color,
+    val accentTeal: Color,
     val overdue: Color,
     val success: Color,
     val isDark: Boolean
@@ -25,9 +27,11 @@ data class SkoolzzExtendedColors(
 val LocalSkoolzzColors = staticCompositionLocalOf {
     SkoolzzExtendedColors(
         glassSurface = LightSurface,
-        neonBorder = TurquoiseNeon,
-        accentViolet = VioletAccent,
+        neonBorder = CobaltPrimary,
+        accentViolet = CobaltContainer,
         accentPink = PinkAccent,
+        accentAmber = AmberTertiary,
+        accentTeal = TurquoiseNeon,
         overdue = OverdueRed,
         success = SuccessMint,
         isDark = false
@@ -35,10 +39,10 @@ val LocalSkoolzzColors = staticCompositionLocalOf {
 }
 
 private val SkoolzzShapes = Shapes(
-    small = RoundedCornerShape(16.dp),
-    medium = RoundedCornerShape(22.dp),
-    large = RoundedCornerShape(28.dp),
-    extraLarge = RoundedCornerShape(34.dp)
+    small = RoundedCornerShape(12.dp),
+    medium = RoundedCornerShape(16.dp),
+    large = RoundedCornerShape(24.dp),
+    extraLarge = RoundedCornerShape(30.dp)
 )
 
 @Composable
@@ -50,23 +54,27 @@ fun SkoolzzTheme(
     content: @Composable () -> Unit
 ) {
     val primaryAccent = when (themeStyle) {
-        AppThemeStyle.TURKIS_NEON -> if (darkTheme) Color(0xFF00E5CC) else TurquoiseNeon
-        AppThemeStyle.VIOLETT_AKZENT -> VioletAccent
-        AppThemeStyle.KLINIK_SMARAGD -> EmeraldAccent
+        AppThemeStyle.TURKIS_NEON -> if (darkTheme) Color(0xFF60A5FA) else CobaltPrimary
+        AppThemeStyle.VIOLETT_AKZENT -> if (darkTheme) Color(0xFF9D4EDD) else CobaltContainer
+        AppThemeStyle.KLINIK_SMARAGD -> if (darkTheme) Color(0xFF2DD4BF) else TurquoiseNeon
     }
     val secondaryAccent = when (themeStyle) {
-        AppThemeStyle.TURKIS_NEON -> VioletAccent
+        AppThemeStyle.TURKIS_NEON -> if (darkTheme) Color(0xFF2DD4BF) else TurquoiseNeon
         AppThemeStyle.VIOLETT_AKZENT -> if (darkTheme) Color(0xFF00E5CC) else TurquoiseNeon
-        AppThemeStyle.KLINIK_SMARAGD -> TurquoiseDim
+        AppThemeStyle.KLINIK_SMARAGD -> if (darkTheme) Color(0xFF60A5FA) else CobaltPrimary
     }
 
     val colorScheme = if (darkTheme) {
         darkColorScheme(
             primary = primaryAccent,
             onPrimary = AnthraciteDeep,
+            primaryContainer = Color(0xFF1D4ED8),
+            onPrimaryContainer = Color.White,
             secondary = secondaryAccent,
-            onSecondary = DarkTextPrimary,
-            tertiary = PinkAccent,
+            onSecondary = AnthraciteDeep,
+            secondaryContainer = Color(0xFF0F766E),
+            onSecondaryContainer = Color(0xFFCCFBF1),
+            tertiary = WarningAmber,
             onTertiary = Color.White,
             background = AnthraciteDeep,
             onBackground = DarkTextPrimary,
@@ -75,15 +83,20 @@ fun SkoolzzTheme(
             surfaceVariant = Color(0xFF1E2633),
             onSurfaceVariant = if (highContrast) DarkTextPrimary else DarkTextSecondary,
             outline = primaryAccent.copy(alpha = if (highContrast) 0.9f else 0.5f),
-            error = OverdueRed
+            outlineVariant = Color(0xFF334155),
+            error = Color(0xFFF87171)
         )
     } else {
         lightColorScheme(
             primary = primaryAccent,
             onPrimary = Color.White,
+            primaryContainer = CobaltContainer,
+            onPrimaryContainer = Color(0xFFFEFCFF),
             secondary = secondaryAccent,
             onSecondary = Color.White,
-            tertiary = PinkAccent,
+            secondaryContainer = TurquoiseContainer,
+            onSecondaryContainer = TurquoiseDim,
+            tertiary = AmberTertiary,
             onTertiary = Color.White,
             background = LightBackground,
             onBackground = LightTextPrimary,
@@ -91,8 +104,10 @@ fun SkoolzzTheme(
             onSurface = LightTextPrimary,
             surfaceVariant = LightSurfaceVariant,
             onSurfaceVariant = if (highContrast) LightTextPrimary else LightTextSecondary,
-            outline = primaryAccent.copy(alpha = if (highContrast) 0.85f else 0.35f),
-            error = OverdueRed
+            outline = LightOutline,
+            outlineVariant = if (highContrast) LightTextPrimary else LightOutlineVariant,
+            error = OverdueRed,
+            errorContainer = ErrorContainerLight
         )
     }
 
@@ -102,9 +117,15 @@ fun SkoolzzTheme(
         } else {
             if (highContrast) Color.White else LightSurface
         },
-        neonBorder = primaryAccent.copy(alpha = if (highContrast) 0.9f else if (darkTheme) 0.6f else 0.35f),
-        accentViolet = VioletAccent,
+        neonBorder = if (darkTheme) {
+            primaryAccent.copy(alpha = if (highContrast) 0.9f else 0.6f)
+        } else {
+            if (highContrast) primaryAccent.copy(alpha = 0.85f) else Color.White.copy(alpha = 0.95f)
+        },
+        accentViolet = CobaltContainer,
         accentPink = PinkAccent,
+        accentAmber = AmberTertiary,
+        accentTeal = TurquoiseNeon,
         overdue = OverdueRed,
         success = SuccessMint,
         isDark = darkTheme

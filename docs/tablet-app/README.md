@@ -13,8 +13,8 @@
 2. **Zero-CE Anfangszustand & dynamische Zuteilung beim Erstellen von Fach/Mappe:**
    - Solange noch keine eigene Mappe erstellt wurde, enthält das Fachbuch **keine vorab zugeteilten CEs (`CE 01`, `CE 02`…)** und es sind keine CE-Filterchips vorhanden.
    - Über **CE-Lernordner → „Fach / Mappe erstellen“** legt der Nutzer Fachname, CE, optionalen Kapitelnamen, Seitenbereich (`Buchseite ab/bis`) und Mappen-Notizen fest; nach Klick auf **„Erstellen“** teilt sich dieses einzelne Kapitel automatisch im Fachbuch zu (`CeFolderEntity` in Room DB v6).
-3. **Freundliches Tageslicht-Design (`Theme.kt` / `Color.kt`):**
-   - Standardmäßig helles Küstenmint-Tageslicht-Layout (`#F4FAF9`, weiße Karten, Türkis `#009E8E`, Violett `#7C3AED`, Pink `#EC4899`); dunkel-anthrazit Design per Einstellung umschaltbar.
+3. **Freundliches Tageslicht-Glassmorphismus-Design (`Theme.kt` / `Color.kt` / `Type.kt`):**
+   - Standardmäßig helles Tageslicht-„Lernwerkbank“-Layout (`#F4F8FF` / `#EEF5FF` / `#F2FBF9` Sky-Verlauf, halbtransparente weiße Glassmorphismus-Karten, Kobaltblau `#0058BE`, Teal `#006A61`, Bernstein `#8D4B00`) mit lokal gebündelten Fonts (`Alata`, `Instrument Sans`, `Source Code Pro`), Split-Pane-Dashboard-Widgets, permanenter Seitenleiste auf breiten Tablet-Unterseiten (`SkoolzzPermanentSidebar`) und schwebendem Glas-Dock (`SkoolzzGlassBottomDock`); dunkel-anthrazit Design per Einstellung umschaltbar.
 4. **Live-QR-Kamera zum Koppeln von Uhr & Scanner (`DeviceSyncScreen`):**
    - CameraX + ML Kit QR-Scanner im Tab „QR scannen“, erkennt `skoolzz-pair://` QR-Codes, registriert Geräte und erzeugt den 6-stelligen Bestätigungscode sowie Direkt-Entsperr-Links (`skoolzz-scanner://unlock`, `skoolzz-watch://unlock`) inkl. Supabase-Config und `WatchSyncedSnapshot`.
 5. **2D-POV Fachbuch-Lesemodus (`FachbuchPovBookModal`):**

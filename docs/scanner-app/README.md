@@ -8,7 +8,7 @@
 - **Strikte QR-Only-Sperre beim Erststart (`ScannerQrOnlyLockScreen`):**
   - Nach Download und Öffnen der App erscheint **ausschließlich ein scanbarer QR-Code** im hellen Tageslicht-Layout. Keine Scan-Ansicht, kein Kamera-Zugriff und kein Menü ist vor der Verbindung sichtbar oder nutzbar.
   - Entsperrung erfolgt durch Scannen in der Haupt-App (Tablet oder Smartphone) und Bestätigung über den 6-stelligen Kopplungscode oder den `skoolzz-scanner://unlock` Deep-Link (inkl. optionaler Übernahme von Supabase-URL/Key/JWT).
-- **Freundliches Tageslicht-Design & eigenes App-Icon:** Helles `#F4FAF9`-Design passend zur Haupt-App, eigenes adaptives Launcher-Icon (`mipmap-anydpi-v26` + `mdpi`–`xxxhdpi`), „Trennen“-Button und automatische Fern-Sperrprüfung (`skoolzz_devices`) zum Zurücksetzen in die QR-Sperre.
+- **Freundliches Tageslicht-Design & eigenes App-Icon:** Helles `#F4F8FF` / `#EEF5FF` / `#F2FBF9`-Glassmorphismus-Design (Kobaltblau `#0058BE` / Teal `#006A61`) passend zur Haupt-App, eigenes adaptives Launcher-Icon (`mipmap-anydpi-v26` + `mdpi`–`xxxhdpi`), „Trennen“-Button und automatische Fern-Sperrprüfung (`skoolzz_devices`) zum Zurücksetzen in die QR-Sperre.
 - **Live-CameraX-Scan & Foto-Picker (nach Kopplung):** Offline-Erfassung ohne Cloud-Zwang; startet leer bei 0; Scanner bleibt nach Speichern geöffnet.
 - **Qualitätsprüfung:** Automatische Prüfung auf geringe Auflösung (< 240px) und zu dunkle/schattige Seiten mit direkter Warnung an der betroffenen Miniatur.
 - **Mehrseitige Verwaltung:** Seitenreihenfolge ändern (`<` / `>`), einzelne Seiten löschen (`×`), einzelne Seiten per „Neu“ direkt ersetzen (`retakeIndex`), Vollbild-Vorschau per Doppeltipp, Erkennung doppelter Seiten vor dem Speichern.

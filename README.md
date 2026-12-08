@@ -9,7 +9,7 @@
 
 ## 1. Null-Start-Prinzip, Zero-CE Fachbuch-Basis & QR-Sperre (PFA 26.27b)
 
-Seit dem aktuellen Build gilt strikt: **Alle Apps beginnen bei 0**, starten in einem **hellen, freundlichen Tageslicht-Design** (`#F4FAF9` / Türkis / Violett / Pink, optional in den Einstellungen umschaltbar) und trennen klar zwischen Haupt-Apps und Begleit-Apps:
+Seit dem aktuellen Build gilt strikt: **Alle Apps beginnen bei 0**, starten in einem **hellen, freundlichen Tageslicht-Glassmorphismus-Design** (`#F4F8FF` Sky-Verlauf / Kobaltblau `#0058BE` / Teal `#006A61` / Bernstein `#8D4B00`, optional in den Einstellungen umschaltbar) und trennen klar zwischen Haupt-Apps und Begleit-Apps:
 - **Registrieren & Anmelden nur in der Haupt-App (Tablet & Smartphone):** Nur Tablet- und Smartphone-Haupt-App ermöglichen Konto-Registrierung und Anmeldung (`OnboardingSetupOverlay` inkl. E-Mail, Anzeigename, SHA-256-Kontopasswort, optionalem Profilbild, optionaler App-PIN, optional erstem Stundenplan und optionalem Supabase-Sync).
 - **Strikte QR-Only-Sperre auf Smartwatch-App & Scanner-App:** Nach Installation und Öffnen zeigen Smartwatch-App und Scanner-App **ausschließlich einen scanbaren QR-Code** — keinerlei Menüs, Scans, Stundenpläne oder Funktionen sind sichtbar, bis die Haupt-App diesen QR-Code gescannt und die Kopplung bestätigt hat.
 - **Zero-CE-Startzustand (nur das Fachbuch auf dem Tablet):** Vor der Erstellung eigener Fächer/Mappen befinden sich **keine vorbefüllten CE-Kapitel (`CE 01`, `CE 02`…), keine Arbeitsblätter, keine Ordner, kein Stundenplan, keine Aufgaben und keine CE-Filterchips** auf dem Tablet — ausschließlich das leere **Fachbuch Pflegefachassistent** (Cover S. 0 bis S. 688, erweiterbar per PDF-Import).
@@ -20,11 +20,11 @@ Seit dem aktuellen Build gilt strikt: **Alle Apps beginnen bei 0**, starten in e
 
 | Modul | Zielgerät | Paket-ID | Funktion |
 |---|---|---|---|
-| `app` | Tablet & Smartphone (responsiv) | `com.aistudio.applet.geullk` | Eigenes adaptives App-Icon, Registrierung/Anmeldung, Live-QR-Kamera-Kopplung (CameraX + ML Kit), Dashboard, 2D-POV Fachbuch (startet ohne CEs), Mappen-/CE-Erstellung, Collegeblock/Docs/PDFs, KI-Präsentationen, Stundenplan, Kiosk-/Schulmodus, Geräte-Sync, Einstellungen |
+| `app` | Tablet & Smartphone (responsiv) | `com.aistudio.applet.geullk` | Eigenes adaptives App-Icon, Registrierung/Anmeldung, Live-QR-Kamera-Kopplung (CameraX + ML Kit), Split-Pane-Dashboard, schwebendes Glas-Dock & permanente Tablet-Seitenleiste, 2D-POV Fachbuch (startet ohne CEs), Mappen-/CE-Erstellung, Collegeblock/Docs/PDFs, KI-Präsentationen, Stundenplan, Kiosk-/Schulmodus, Geräte-Sync, Einstellungen |
 | `apps/scanner-app` | Android-Smartphone | `com.aistudio.skoolzzhs.scanner.mpqvxz` | Eigenes adaptives App-Icon; vor Kopplung: **nur QR-Code-Sperre** (`ScannerQrOnlyLockScreen`); danach CameraX-Scan, ML Kit OCR & QR, Seitensortierung/-Löschung/-Neuaufnahme, Entzerrung, Doppeltipp-Vorschau, PDF-Export, `.enc`-Transfer & Fern-Sperrprüfung |
 | `apps/smartwatch-app` | Wear OS 4+ (API 30+) | `com.aistudio.skoolzzhs.watch.mpqvxz` | Eigenes adaptives App-Icon; vor Kopplung: **nur QR-Code-Sperre** (`WatchQrOnlyLockScreen`); danach aktuelles Fach (startet bei 0), Pausen-Timer, Hausaufgaben-Wischseite mit Abhaken, 10-/5-Min-Vibrationen, manueller Uhr-Spicker, `BackHandler` & Fern-Sperrprüfung |
 | `shared/data` | Gemeinsam | – | Verträge, `QrMatrixHelper` (ISO-18004 v3), Kopplungs-Payload & 6-stelliger Bestätigungscode, `WatchSyncedSnapshot` & `WatchStateUpdate` JSON-Transport |
-| `shared/design` | Gemeinsam | – | Helle freundliche Tageslicht-Palette (`LightBackground`, `TealFriendly`, `VioletFriendly`, `PinkFriendly`) & dunkles Anthrazit-Theme |
+| `shared/design` | Gemeinsam | – | Helle Tageslicht-Glassmorphismus-Palette (`LightBackground`, `PrimaryCobalt`, `TealFriendly`, `AmberFriendly`) & dunkles Anthrazit-Theme |
 | `shared/security` | Gemeinsam | – | AES-256-GCM Keystore- & Passwort-Verschlüsselung, SHA-256 |
 | `shared/sync` | Gemeinsam | – | `SupabaseAuthClient` (`/auth/v1/*`) & `SupabaseSyncClient` (`/rest/v1/skoolzz_sync_records`) über HTTPS/REST |
 | `web/` | Browser | – | Helles Download-Portal (`web/index.html`) für alle 4 Gerätetypen inkl. QR-Kopplungshinweisen & Installationsanleitungen |

@@ -95,19 +95,35 @@ fun SectionTopBar(
     onBack: () -> Unit,
     trailingAction: @Composable () -> Unit = {}
 ) {
+    val ext = LocalSkoolzzColors.current
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 14.dp, vertical = 8.dp),
-        verticalAlignment = Alignment.CenterVertically
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
-        IconButton(onClick = onOpenMenu, modifier = Modifier.minimumInteractiveComponentSize()) {
-            Icon(Icons.Default.Menu, contentDescription = "Menü öffnen", tint = MaterialTheme.colorScheme.primary)
+        Surface(
+            shape = RoundedCornerShape(14.dp),
+            color = if (ext.isDark) ext.glassSurface else Color.White.copy(alpha = 0.88f),
+            border = BorderStroke(1.dp, if (ext.isDark) ext.neonBorder.copy(alpha = 0.5f) else Color.White),
+            shadowElevation = if (ext.isDark) 0.dp else 4.dp
+        ) {
+            IconButton(onClick = onOpenMenu, modifier = Modifier.minimumInteractiveComponentSize()) {
+                Icon(Icons.Default.Menu, contentDescription = "Menü öffnen", tint = MaterialTheme.colorScheme.primary)
+            }
         }
-        IconButton(onClick = onBack, modifier = Modifier.minimumInteractiveComponentSize()) {
-            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Zurück", tint = MaterialTheme.colorScheme.onSurface)
+        Surface(
+            shape = RoundedCornerShape(14.dp),
+            color = if (ext.isDark) ext.glassSurface else Color.White.copy(alpha = 0.88f),
+            border = BorderStroke(1.dp, if (ext.isDark) ext.neonBorder.copy(alpha = 0.5f) else Color.White),
+            shadowElevation = if (ext.isDark) 0.dp else 4.dp
+        ) {
+            IconButton(onClick = onBack, modifier = Modifier.minimumInteractiveComponentSize()) {
+                Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "Zurück", tint = MaterialTheme.colorScheme.onSurface)
+            }
         }
-        Column(modifier = Modifier.weight(1f)) {
+        Column(modifier = Modifier.weight(1f).padding(horizontal = 4.dp)) {
             Text(title, style = MaterialTheme.typography.titleLarge, color = MaterialTheme.colorScheme.onSurface)
             Text(subtitle, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.primary)
         }
@@ -298,7 +314,11 @@ fun CeLernordnerScreen(
             }
         )
 
-        TabRow(selectedTabIndex = selectedTab) {
+        TabRow(
+            selectedTabIndex = selectedTab,
+            containerColor = if (LocalSkoolzzColors.current.isDark) MaterialTheme.colorScheme.surface.copy(alpha = 0.72f) else Color.White.copy(alpha = 0.72f),
+            contentColor = MaterialTheme.colorScheme.primary
+        ) {
             Tab(selected = selectedTab == 0, onClick = { selectedTab = 0 }, text = { Text("Materialien") })
             Tab(selected = selectedTab == 1, onClick = { selectedTab = 1 }, text = { Text("Aufgaben") })
             Tab(selected = selectedTab == 2, onClick = { selectedTab = 2 }, text = { Text("Glossar") })

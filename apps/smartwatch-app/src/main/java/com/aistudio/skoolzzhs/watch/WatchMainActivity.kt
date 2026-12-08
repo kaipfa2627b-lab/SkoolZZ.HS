@@ -93,16 +93,16 @@ class WatchMainActivity : ComponentActivity() {
         setContent {
             MaterialTheme(
                 colorScheme = ColorScheme(
-                    primary = SkoolzzPalette.TealFriendly,
+                    primary = SkoolzzPalette.PrimaryCobalt,
                     onPrimary = Color.White,
-                    secondary = SkoolzzPalette.VioletFriendly,
+                    secondary = SkoolzzPalette.TealFriendly,
                     onSecondary = Color.White,
-                    tertiary = SkoolzzPalette.PinkFriendly,
+                    tertiary = SkoolzzPalette.AmberTertiary,
                     onTertiary = Color.White,
                     background = SkoolzzPalette.LightBackground,
                     onBackground = SkoolzzPalette.LightTextPrimary,
                     surfaceContainer = SkoolzzPalette.LightSurface,
-                    surfaceContainerLow = SkoolzzPalette.LightBackgroundWarm,
+                    surfaceContainerLow = SkoolzzPalette.LightSurfaceContainerLow,
                     surfaceContainerHigh = SkoolzzPalette.LightSurfaceSoft,
                     onSurface = SkoolzzPalette.LightTextPrimary,
                     onSurfaceVariant = SkoolzzPalette.LightTextSecondary
@@ -314,7 +314,13 @@ fun SmartwatchAppRoot(unlockTrigger: Int = 0) {
     AppScaffold(
         timeText = { TimeText() },
         modifier = Modifier.background(
-            Brush.verticalGradient(listOf(SkoolzzPalette.LightBackground, SkoolzzPalette.LightBackgroundWarm))
+            Brush.linearGradient(
+                listOf(
+                    SkoolzzPalette.LightBackground,
+                    SkoolzzPalette.LightBackgroundWarm,
+                    SkoolzzPalette.LightBackgroundMint
+                )
+            )
         )
     ) {
         if (showManualSpicker) {
@@ -551,7 +557,13 @@ private fun WatchQrOnlyLockScreen(
     AppScaffold(
         timeText = { TimeText() },
         modifier = Modifier.background(
-            Brush.verticalGradient(listOf(SkoolzzPalette.LightBackground, SkoolzzPalette.LightBackgroundWarm))
+            Brush.linearGradient(
+                listOf(
+                    SkoolzzPalette.LightBackground,
+                    SkoolzzPalette.LightBackgroundWarm,
+                    SkoolzzPalette.LightBackgroundMint
+                )
+            )
         )
     ) {
         ScreenScaffold {

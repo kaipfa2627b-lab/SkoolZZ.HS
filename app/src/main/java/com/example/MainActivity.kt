@@ -20,9 +20,12 @@ import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -52,7 +55,9 @@ import com.example.data.SkoolzzDomainRules
 import com.example.ui.AppSection
 import com.example.ui.SkoolzzViewModel
 import com.example.ui.components.DraggableMiniWindow
+import com.example.ui.components.SkoolzzGlassBottomDock
 import com.example.ui.components.SkoolzzLeftDrawer
+import com.example.ui.components.SkoolzzPermanentSidebar
 import com.example.ui.components.SkoolzzStatusBar
 import com.example.ui.components.SmokeAtmosphereBackground
 import com.example.ui.screens.CeLernordnerScreen
@@ -71,7 +76,6 @@ import com.example.ui.screens.SessionReauthOverlay
 import com.example.ui.screens.SettingsPrivacyScreen
 import com.example.ui.screens.TimetableBreakScreen
 import com.example.ui.theme.SkoolzzTheme
-import com.example.ui.theme.TurquoiseNeon
 import kotlinx.coroutines.delay
 
 class MainActivity : FragmentActivity() {
@@ -270,47 +274,70 @@ fun SkoolzzAppRoot(
                         }
                     }
             ) {
-                Column(
+                BoxWithConstraints(
                     modifier = Modifier
                         .fillMaxSize()
                         .windowInsetsPadding(WindowInsets.safeDrawing)
                 ) {
-                    val showStatusBar = currentSection == AppSection.DASHBOARD || isSubpageStatusRevealed
-                    SkoolzzStatusBar(
-                        status = status,
-                        syncQueue = syncQueue,
-                        visible = showStatusBar,
-                        expanded = isStatusExpanded,
-                        onToggleExpanded = { isStatusExpanded = !isStatusExpanded }
-                    )
+                    val isWideTablet = maxWidth >= 840.dp
+                    val showBottomDock = maxWidth >= 700.dp && !settings.isSchoolModeActive
+                    val showPermanentSidebar = isWideTablet &&
+                        currentSection != AppSection.DASHBOARD &&
+                        !settings.isSchoolModeActive
 
-                    if (bannerMessage != null) {
-                        Surface(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 14.dp, vertical = 4.dp),
-                            shape = RoundedCornerShape(14.dp),
-                            color = TurquoiseNeon.copy(alpha = 0.2f)
-                        ) {
-                            Text(
-                                text = bannerMessage!!,
-                                style = MaterialTheme.typography.labelMedium,
-                                color = TurquoiseNeon,
-                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
-                            )
+                    Column(modifier = Modifier.fillMaxSize()) {
+                        val showStatusBar = currentSection == AppSection.DASHBOARD || isSubpageStatusRevealed
+                        SkoolzzStatusBar(
+                            status = status,
+                            syncQueue = syncQueue,
+                            visible = showStatusBar,
+                            expanded = isStatusExpanded,
+                            onToggleExpanded = { isStatusExpanded = !isStatusExpanded },
+                            onOpenMenu = { isDrawerOpen = true }
+                        )
+
+                        if (bannerMessage != null) {
+                            Surface(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 14.dp, vertical = 4.dp),
+                                shape = RoundedCornerShape(14.dp),
+                                color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.92f)
+                            ) {
+                                Text(
+                                    text = bannerMessage!!,
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = MaterialTheme.colorScheme.onSecondaryContainer,
+                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
+                                )
+                            }
                         }
-                    }
 
-                    // Horizontal Transition Animation between sections per spec 7.3
-                    AnimatedContent(
-                        targetState = currentSection,
-                        modifier = Modifier.weight(1f),
-                        transitionSpec = {
-                            (slideInHorizontally(tween(240)) { it / 4 } + fadeIn(tween(200))) togetherWith
-                                (slideOutHorizontally(tween(220)) { -it / 4 } + fadeOut(tween(180)))
-                        },
-                        label = "section_transition"
-                    ) { section ->
+                        Row(
+                            modifier = Modifier
+                                .weight(1f)
+                                .fillMaxWidth()
+                        ) {
+                            if (showPermanentSidebar) {
+                                SkoolzzPermanentSidebar(
+                                    currentSection = currentSection,
+                                    dateText = status.dateNoYearText,
+                                    onSelectSection = { viewModel.navigateTo(it) }
+                                )
+                            }
+
+                            // Horizontal Transition Animation between sections per spec 7.3
+                            AnimatedContent(
+                                targetState = currentSection,
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .fillMaxHeight(),
+                                transitionSpec = {
+                                    (slideInHorizontally(tween(240)) { it / 4 } + fadeIn(tween(200))) togetherWith
+                                        (slideOutHorizontally(tween(220)) { -it / 4 } + fadeOut(tween(180)))
+                                },
+                                label = "section_transition"
+                            ) { section ->
                         when (section) {
                             AppSection.DASHBOARD -> DashboardScreen(
                                 status = status,
@@ -490,6 +517,15 @@ fun SkoolzzAppRoot(
                                 onClearAllAiHistory = { viewModel.clearAllAiHistory() },
                                 onSignOutSession = { viewModel.signOutSession() },
                                 onResetAllToZero = { viewModel.resetAllAppDataToZero() }
+                            )
+                            }
+                        }
+                        }
+                        if (showBottomDock) {
+                            SkoolzzGlassBottomDock(
+                                currentSection = currentSection,
+                                nowMillis = nowMillis,
+                                onNavigate = { viewModel.navigateTo(it) }
                             )
                         }
                     }

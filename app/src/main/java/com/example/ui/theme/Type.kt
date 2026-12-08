@@ -8,71 +8,99 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 import com.example.R
 
-val SpaceGroteskFamily = FontFamily(
-    Font(R.font.space_grotesk, FontWeight.Normal),
-    Font(R.font.space_grotesk, FontWeight.Medium),
-    Font(R.font.space_grotesk, FontWeight.Bold)
+val AlataFamily = FontFamily(
+    Font(R.font.alata, FontWeight.Normal),
+    Font(R.font.alata, FontWeight.Medium),
+    Font(R.font.alata, FontWeight.SemiBold),
+    Font(R.font.alata, FontWeight.Bold)
 )
 
-val PlusJakartaSansFamily = FontFamily(
-    Font(R.font.plus_jakarta_sans, FontWeight.Normal),
-    Font(R.font.plus_jakarta_sans, FontWeight.Medium),
-    Font(R.font.plus_jakarta_sans, FontWeight.SemiBold),
-    Font(R.font.plus_jakarta_sans, FontWeight.Bold)
+val InstrumentSansFamily = FontFamily(
+    Font(R.font.instrument_sans, FontWeight.Normal),
+    Font(R.font.instrument_sans, FontWeight.Medium),
+    Font(R.font.instrument_sans, FontWeight.SemiBold),
+    Font(R.font.instrument_sans, FontWeight.Bold)
 )
 
-val JetBrainsMonoFamily = FontFamily(
-    Font(R.font.jetbrains_mono, FontWeight.Normal),
-    Font(R.font.jetbrains_mono, FontWeight.Medium),
-    Font(R.font.jetbrains_mono, FontWeight.Bold)
+val SourceCodeProFamily = FontFamily(
+    Font(R.font.source_code_pro, FontWeight.Normal),
+    Font(R.font.source_code_pro, FontWeight.Medium),
+    Font(R.font.source_code_pro, FontWeight.SemiBold),
+    Font(R.font.source_code_pro, FontWeight.Bold)
 )
 
 fun buildSkoolzzTypography(scale: Float = 1.0f): Typography = Typography(
     displayLarge = TextStyle(
-        fontFamily = SpaceGroteskFamily,
+        fontFamily = AlataFamily,
         fontWeight = FontWeight.Bold,
-        fontSize = (46f * scale).sp,
-        lineHeight = (52f * scale).sp,
+        fontSize = (42f * scale).sp,
+        lineHeight = (48f * scale).sp,
         letterSpacing = (-0.5).sp
     ),
-    headlineMedium = TextStyle(
-        fontFamily = SpaceGroteskFamily,
+    headlineLarge = TextStyle(
+        fontFamily = AlataFamily,
         fontWeight = FontWeight.Bold,
-        fontSize = (24f * scale).sp,
-        lineHeight = (30f * scale).sp
+        fontSize = (28f * scale).sp,
+        lineHeight = (34f * scale).sp,
+        letterSpacing = (-0.25).sp
+    ),
+    headlineMedium = TextStyle(
+        fontFamily = AlataFamily,
+        fontWeight = FontWeight.Bold,
+        fontSize = (22f * scale).sp,
+        lineHeight = (28f * scale).sp,
+        letterSpacing = (-0.15).sp
+    ),
+    headlineSmall = TextStyle(
+        fontFamily = AlataFamily,
+        fontWeight = FontWeight.SemiBold,
+        fontSize = (18f * scale).sp,
+        lineHeight = (24f * scale).sp
     ),
     titleLarge = TextStyle(
-        fontFamily = SpaceGroteskFamily,
+        fontFamily = AlataFamily,
         fontWeight = FontWeight.SemiBold,
-        fontSize = (20f * scale).sp,
-        lineHeight = (26f * scale).sp
+        fontSize = (19f * scale).sp,
+        lineHeight = (25f * scale).sp
     ),
     titleMedium = TextStyle(
-        fontFamily = PlusJakartaSansFamily,
+        fontFamily = InstrumentSansFamily,
         fontWeight = FontWeight.SemiBold,
-        fontSize = (16f * scale).sp,
-        lineHeight = (22f * scale).sp
+        fontSize = (15.5f * scale).sp,
+        lineHeight = (21f * scale).sp
     ),
     bodyLarge = TextStyle(
-        fontFamily = PlusJakartaSansFamily,
+        fontFamily = InstrumentSansFamily,
         fontWeight = FontWeight.Normal,
         fontSize = (15f * scale).sp,
         lineHeight = (22f * scale).sp
     ),
     bodyMedium = TextStyle(
-        fontFamily = PlusJakartaSansFamily,
+        fontFamily = InstrumentSansFamily,
         fontWeight = FontWeight.Normal,
         fontSize = (13.5f * scale).sp,
         lineHeight = (20f * scale).sp
     ),
+    bodySmall = TextStyle(
+        fontFamily = InstrumentSansFamily,
+        fontWeight = FontWeight.Normal,
+        fontSize = (12f * scale).sp,
+        lineHeight = (18f * scale).sp
+    ),
+    labelLarge = TextStyle(
+        fontFamily = InstrumentSansFamily,
+        fontWeight = FontWeight.SemiBold,
+        fontSize = (14f * scale).sp,
+        lineHeight = (18f * scale).sp
+    ),
     labelMedium = TextStyle(
-        fontFamily = JetBrainsMonoFamily,
+        fontFamily = SourceCodeProFamily,
         fontWeight = FontWeight.Medium,
         fontSize = (12f * scale).sp,
         lineHeight = (16f * scale).sp
     ),
     labelSmall = TextStyle(
-        fontFamily = JetBrainsMonoFamily,
+        fontFamily = SourceCodeProFamily,
         fontWeight = FontWeight.Medium,
         fontSize = (11f * scale).sp,
         lineHeight = (14f * scale).sp

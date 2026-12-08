@@ -589,7 +589,7 @@ fun PresentationsScreen(
                         // Gruppenübersicht & Original vs. Persönliche Versionen
                         if (overviewRows.isNotEmpty()) {
                             Spacer(Modifier.height(8.dp))
-                            Surface(color = Color(0x2600E5CC), shape = RoundedCornerShape(12.dp)) {
+                            Surface(color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.45f), shape = RoundedCornerShape(12.dp)) {
                                 Column(modifier = Modifier.fillMaxWidth().padding(10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                                     Text("Gruppenübersicht (Gesamt: ${deck.totalDurationMinutes} Min)", style = MaterialTheme.typography.labelMedium, color = TurquoiseNeon)
                                     overviewRows.forEach { row ->
@@ -687,7 +687,7 @@ fun PresentationsScreen(
                             Text("• $bp", style = MaterialTheme.typography.bodyMedium)
                         }
                         Spacer(Modifier.height(6.dp))
-                        Surface(color = Color(0x3300E5CC), shape = RoundedCornerShape(10.dp)) {
+                        Surface(color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.52f), shape = RoundedCornerShape(10.dp)) {
                             Text("Sprechertext: ${s.speakerScript}", style = MaterialTheme.typography.bodyMedium, modifier = Modifier.padding(8.dp))
                         }
                         Spacer(Modifier.height(4.dp))

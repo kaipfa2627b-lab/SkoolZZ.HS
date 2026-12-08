@@ -1,0 +1,718 @@
+<!DOCTYPE html><html lang="de"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>$koolZZ HS — Desktop Dashboard (PFA 26.27b)</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script id="tailwind-config">/** @type {import('tailwindcss').Config} */
+globalThis.tailwind = globalThis.tailwind || {};
+globalThis.tailwind.config = {
+  darkMode: 'class',
+  theme: {
+    extend: {
+      colors: {
+        'glass-border': '#FFFFFF',
+        'success': '#16A34A',
+        'warning': '#D97706',
+        'light-primary': '#0058BE',
+        'light-on-primary': '#FFFFFF',
+        'light-primary-container': '#2170E4',
+        'light-on-primary-container': '#FEFCFF',
+        'light-secondary': '#006A61',
+        'light-on-secondary': '#FFFFFF',
+        'light-secondary-container': '#86F2E4',
+        'light-on-secondary-container': '#005049',
+        'light-tertiary': '#8D4B00',
+        'light-on-tertiary': '#FFFFFF',
+        'light-tertiary-container': '#B15F00',
+        'light-on-tertiary-container': '#FFFBFF',
+        'light-error': '#BA1A1A',
+        'light-on-error': '#FFFFFF',
+        'light-error-container': '#FFDAD6',
+        'light-on-error-container': '#93000A',
+        'light-background': '#F4F8FF',
+        'light-on-background': '#191B23',
+        'light-surface': '#F4F8FF',
+        'light-surface-dim': '#D8D9E3',
+        'light-surface-bright': '#FFFFFF',
+        'light-surface-container-lowest': '#FFFFFF',
+        'light-surface-container-low': '#F2F5FC',
+        'light-surface-container': '#EAF0FA',
+        'light-surface-container-high': '#E2E9F6',
+        'light-surface-container-highest': '#DAE2F0',
+        'light-on-surface': '#191B23',
+        'light-surface-variant': '#DEE2F2',
+        'light-on-surface-variant': '#424754',
+        'light-outline': '#727785',
+        'light-outline-variant': '#C2C6D6',
+        'light-inverse-surface': '#2E3038',
+        'light-inverse-on-surface': '#EFF0FA',
+        'light-inverse-primary': '#ADC6FF',
+        'light-shadow': '#000000',
+        'light-scrim': '#000000',
+      },
+      borderRadius: {
+        'sm': '4px',
+        'DEFAULT': '8px',
+        'md': '12px',
+        'lg': '16px',
+        'xl': '24px',
+        'full': '9999px',
+      },
+      spacing: {
+        'gutter-xs': '4px',
+        'gutter-sm': '8px',
+        'gutter-md': '16px',
+        'gutter-lg': '24px',
+        'gutter-xl': '32px',
+        'section': '32px',
+        'page-margin': '24px',
+      },
+      fontFamily: {
+        'display': ['"Alata"', 'sans-serif'],
+        'headline': ['"Alata"', 'sans-serif'],
+        'title': ['"Instrument Sans"', 'sans-serif'],
+        'body': ['"Instrument Sans"', 'sans-serif'],
+        'label': ['"Instrument Sans"', 'sans-serif'],
+        'mono': ['"Source Code Pro"', 'monospace'],
+      },
+      fontSize: {
+        'display-lg': ['36px', { lineHeight: '42px', letterSpacing: '-0.5px', fontWeight: '700' }],
+        'display-lg-mobile': ['28px', { lineHeight: '34px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-lg': ['28px', { lineHeight: '34px', letterSpacing: '-0.25px', fontWeight: '700' }],
+        'headline-md': ['22px', { lineHeight: '28px', letterSpacing: '-0.15px', fontWeight: '600' }],
+        'headline-sm': ['18px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-lg': ['16px', { lineHeight: '22px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-md': ['15px', { lineHeight: '20px', letterSpacing: '0px', fontWeight: '600' }],
+        'title-sm': ['13px', { lineHeight: '18px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'body-lg': ['16px', { lineHeight: '24px', letterSpacing: '0px', fontWeight: '400' }],
+        'body-md': ['14px', { lineHeight: '21px', letterSpacing: '0.1px', fontWeight: '400' }],
+        'body-sm': ['12px', { lineHeight: '18px', letterSpacing: '0.15px', fontWeight: '400' }],
+        'label-lg': ['14px', { lineHeight: '18px', letterSpacing: '0.1px', fontWeight: '600' }],
+        'label-md': ['12px', { lineHeight: '16px', letterSpacing: '0.2px', fontWeight: '600' }],
+        'label-sm': ['11px', { lineHeight: '14px', letterSpacing: '0.3px', fontWeight: '600' }],
+        'mono-md': ['13px', { lineHeight: '18px', letterSpacing: '0px', fontWeight: '500' }],
+      },
+      transitionDuration: {
+        'state-change': '120ms',
+        'card-lift': '180ms',
+        'book-open': '380ms',
+        'drawer-slide': '240ms',
+      },
+      transitionDelay: {
+        'state-change': '0ms',
+        'card-lift': '0ms',
+        'book-open': '0ms',
+        'drawer-slide': '0ms',
+      },
+      transitionTimingFunction: {
+        'state-change': 'ease-out',
+        'card-lift': 'cubic-bezier(0.2, 0, 0, 1)',
+        'book-open': 'cubic-bezier(0.22, 1, 0.36, 1)',
+        'drawer-slide': 'cubic-bezier(0.2, 0, 0, 1)',
+      },
+    },
+  },
+};
+if (typeof module !== 'undefined') module.exports = globalThis.tailwind.config;
+</script>
+  <link href="https://fonts.googleapis.com/css2?family=Alata&amp;family=Instrument+Sans:wght@500;600;700&amp;family=Source+Code+Pro:wght@500&amp;display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=block" rel="stylesheet">
+  <style>
+    .material-symbols-outlined, .material-symbols-rounded, .material-symbols-sharp, .material-icons {
+      display: inline-block;
+      width: 1em;
+      height: 1em;
+      line-height: 1 !important;
+      box-sizing: content-box;
+      overflow: hidden;
+      white-space: nowrap;
+      direction: ltr;
+      vertical-align: middle;
+    }
+    .daylight-backdrop {
+      background:
+        radial-gradient(62% 54% at 14% 12%, rgba(96, 165, 250, 0.24) 0%, rgba(96, 165, 250, 0) 70%),
+        radial-gradient(56% 50% at 86% 18%, rgba(45, 212, 191, 0.22) 0%, rgba(45, 212, 191, 0) 72%),
+        radial-gradient(60% 48% at 50% 92%, rgba(251, 191, 36, 0.18) 0%, rgba(251, 191, 36, 0) 72%),
+        linear-gradient(155deg, #F7FAFF 0%, #EEF5FF 45%, #F2FBF9 100%);
+    }
+    .underglow-blue {
+      background: radial-gradient(ellipse at center, rgba(33, 112, 228, 0.36) 0%, rgba(96, 165, 250, 0.18) 52%, transparent 76%);
+    }
+    .underglow-cyan {
+      background: radial-gradient(ellipse at center, rgba(14, 165, 233, 0.34) 0%, rgba(56, 189, 248, 0.18) 52%, transparent 76%);
+    }
+    .underglow-mint {
+      background: radial-gradient(ellipse at center, rgba(13, 148, 136, 0.32) 0%, rgba(45, 212, 191, 0.18) 52%, transparent 76%);
+    }
+    .underglow-amber {
+      background: radial-gradient(ellipse at center, rgba(217, 119, 6, 0.30) 0%, rgba(251, 191, 36, 0.18) 52%, transparent 76%);
+    }
+    .book-3d-open {
+      transform: perspective(1100px) rotateX(4deg);
+      box-shadow: 0 22px 44px rgba(0, 88, 190, 0.18), 0 8px 18px rgba(25, 27, 35, 0.12);
+    }
+    .book-gutter-left {
+      background: linear-gradient(90deg, #E5DCBF 0%, #E5DCBF 100%);
+      box-shadow: inset -6px 0 10px rgba(0, 40, 36, 0.12), -3px 2px 0 #EAEFED, -6px 4px 0 #D8E5E2;
+    }
+    .book-gutter-right {
+      background: linear-gradient(270deg, #E5DCBF 0%, #E5DCBF 100%);
+      box-shadow: inset 6px 0 10px rgba(0, 40, 36, 0.10), 3px 2px 0 #EAEFED, 6px 4px 0 #D8E5E2;
+    }
+    .tb-magenta { color: #C12B7A; }
+    .tb-bg-magenta { background-color: #C12B7A; color: #FFFFFF; }
+    .tb-border-magenta { border-color: #C12B7A; }
+    .tb-table-tint { background-color: #FAEDF3; }
+    .tb-page-paper { background-color: #FFFFFF; color: #191B23; }
+    .tb-sq-y { background-color: #E6C229; border: 1px solid #333333; }
+    .tb-sq-g { background-color: #5B9A5D; border: 1px solid #333333; }
+    .tb-sq-b { background-color: #3A86B8; border: 1px solid #333333; }
+    .tb-sq-o { background-color: #D97236; border: 1px solid #333333; }
+  </style>
+</head>
+<body class="bg-light-background text-light-on-surface font-body antialiased relative">
+
+  <!-- Full-Bleed Bright Friendly Daylight Atmospheric Backdrop -->
+  <div class="fixed inset-0 -z-20 pointer-events-none daylight-backdrop"></div>
+
+  <div class="min-h-[1024px] flex flex-col justify-between" data-stitch-vh="min-h-[1024px]===min-h-screen">
+
+    <!-- Top Desktop OS Status & Greeting Bar -->
+    <header class="w-full px-gutter-lg py-3 bg-white/70 backdrop-blur-md border-b border-white/80 shadow-sm">
+      <div class="max-w-6xl mx-auto flex flex-wrap items-center justify-between gap-gutter-md">
+        <div class="flex items-center gap-gutter-md">
+          <button data-component-id="button-icon" data-component-type="button" data-component-variant="icon" type="button" aria-label="Seitenmenü öffnen" class="inline-flex items-center justify-center w-9 h-9 rounded-md bg-white/85 text-light-on-surface border border-light-outline-variant/60 backdrop-blur-md shadow-sm transition-colors duration-state-change ease-state-change hover:bg-light-surface-container-high">
+            <span class="material-symbols-outlined text-lg" aria-hidden="true">menu</span>
+          </button>
+          <div class="flex flex-wrap items-baseline gap-gutter-sm">
+            <span data-design-text-token="mono-md" class="font-mono text-mono-md text-light-on-surface tabular-nums">09:33 • Mo, 7. Dez</span>
+            <span data-design-text-token="label-md" class="font-label text-label-md text-light-secondary">KLASSE PFA 26.27B • LERNWERKBANK</span>
+          </div>
+        </div>
+
+        <div class="flex items-center gap-gutter-md">
+          <h1 data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface hidden sm:block">Guten Morgen im Ausbildungs-Tisch</h1>
+          <div class="flex items-center gap-gutter-sm px-3 py-1 rounded-full bg-white/85 border border-light-outline-variant/60 shadow-sm">
+            <span class="material-symbols-outlined text-base text-light-on-surface" aria-hidden="true">wifi</span>
+            <span data-design-text-token="mono-md" class="font-mono text-mono-md text-light-on-surface tabular-nums">83 %</span>
+            <span class="material-symbols-outlined text-base text-light-secondary" aria-hidden="true">battery_5_bar</span>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Desktop Workspace: 4 Equal-Sized Glass Widgets + Desktop App Icons -->
+    <main class="flex-1 w-full px-gutter-lg py-gutter-lg">
+      <div class="max-w-6xl mx-auto flex flex-col gap-gutter-xl">
+
+        <!-- Uniform 2x2 Desktop Widget Grid (All 4 Dashboard Widgets Identical Size with Indirect Underglow) -->
+        <section aria-label="Dashboard-Widgets" class="grid grid-cols-1 lg:grid-cols-2 gap-gutter-lg items-stretch">
+
+          <!-- Widget 1: Fachbuch Pflegefachassistenz -->
+          <div class="relative h-full">
+            <div aria-hidden="true" class="pointer-events-none absolute -bottom-3 left-6 right-6 h-8 rounded-full blur-xl opacity-90 -z-10 underglow-blue"></div>
+            <article data-component-id="card-action" data-component-type="card" data-component-variant="action" class="h-full rounded-xl bg-white/80 backdrop-blur-xl border border-white/95 shadow-[0_14px_34px_-10px_rgba(33,112,228,0.22)] overflow-hidden flex flex-col sm:flex-row">
+              <div class="bg-light-surface-container-low/80 p-gutter-md flex items-center justify-center sm:w-40 shrink-0 border-b sm:border-b-0 sm:border-r border-light-outline-variant/40">
+                <img src="https://lh3.googleusercontent.com/aida/ALJJyrBjZKHJguTiYzGBjfg4T-YJkTPKn06qAaRYNNt945OaCDWFCsICmo1oaI4LTHu-acxYutmlNbi1MKIIjVTGO0LdLeqiYUFlraKtoI9VCsto_UTv33sYPX8tBvmbXZqoNuPWFHpO-SKSLkv5dT8CUXo_QWWJRAspVx19ZrrRs1Z2JX5cjW8qcxNpAwTApAYqsGmO73LmiOauxN7_sK-TstHsLxE6lPrVzNPEPd3BrEga5sLecYl8FxWoNw" alt="Fachbuch Pflegefachassistenz Cover" class="w-28 h-40 object-cover rounded-md shadow-md border border-white/80">
+              </div>
+              <div class="p-gutter-md flex-1 flex flex-col justify-between gap-gutter-md">
+                <div class="flex flex-col gap-gutter-xs">
+                  <div class="flex items-center justify-between gap-gutter-sm">
+                    <span data-design-text-token="label-sm" class="font-label text-label-sm uppercase text-light-tertiary">Heute im Lernfokus</span>
+                    <span data-design-text-token="mono-md" class="font-mono text-mono-md text-light-secondary tabular-nums shrink-0">0 / 688 S.</span>
+                  </div>
+                  <h2 data-design-text-token="headline-sm" class="font-headline text-headline-sm text-light-on-surface">Fachbuch Pflegefachassistenz</h2>
+                  <p data-design-text-token="body-md" class="font-body text-body-md text-light-on-surface-variant">Gesamtausgabe mit 688 Seiten bereitgelegt</p>
+                </div>
+
+                <div class="relative">
+                  <span class="material-symbols-outlined text-light-on-surface-variant absolute left-3 top-1/2 -translate-y-1/2 text-lg" aria-hidden="true">search</span>
+                  <input type="search" aria-label="Fachbuch, CE-Ordner oder Notizen durchsuchen" placeholder="Fachbuch, CE-Ordner oder Notizen..." class="w-full pl-10 pr-3 py-2 rounded-md bg-white/90 border border-light-outline-variant/60 font-body text-body-md text-light-on-surface placeholder:text-light-on-surface-variant focus:outline-none focus-visible:ring-2 focus-visible:ring-light-primary focus:border-light-primary">
+                </div>
+
+                <footer class="flex items-center justify-between gap-gutter-sm pt-gutter-sm border-t border-light-outline-variant/40">
+                  <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-tertiary">Lesezeichen: Kap. 1</span>
+                  <button type="button" onclick="toggleOverlayWidget(true)" data-component-id="button-with-icon" data-component-type="button" data-component-variant="with-icon" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-md bg-light-primary text-light-on-primary font-label text-label-md shrink-0 shadow-sm transition-transform duration-state-change ease-state-change hover:opacity-90 active:scale-95">
+                    <span data-design-text-token="label-md">3D-Buch aufklappen</span>
+                    <span class="material-symbols-outlined text-base" aria-hidden="true">auto_stories</span>
+                  </button>
+                </footer>
+              </div>
+            </article>
+          </div>
+
+          <!-- Widget 2: Stundenplan — Klasse PFA 26.27b -->
+          <div class="relative h-full">
+            <div aria-hidden="true" class="pointer-events-none absolute -bottom-3 left-6 right-6 h-8 rounded-full blur-xl opacity-90 -z-10 underglow-cyan"></div>
+            <article data-component-id="card-action" data-component-type="card" data-component-variant="action" class="h-full rounded-xl bg-white/80 backdrop-blur-xl border border-white/95 shadow-[0_14px_34px_-10px_rgba(14,165,233,0.22)] overflow-hidden flex flex-col sm:flex-row">
+              <div class="bg-light-surface-container-low/80 p-gutter-md flex flex-col items-center justify-center sm:w-40 shrink-0 border-b sm:border-b-0 sm:border-r border-light-outline-variant/40 text-center gap-gutter-xs">
+                <div class="w-12 h-12 rounded-lg bg-white/95 border border-white shadow-[0_6px_14px_-3px_rgba(14,165,233,0.28)] flex items-center justify-center">
+                  <span class="material-symbols-outlined text-2xl text-light-primary" aria-hidden="true">calendar_month</span>
+                </div>
+                <span data-design-text-token="display-lg" class="font-display text-display-lg text-light-primary tabular-nums">0</span>
+                <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface">Stunden heute</span>
+                <span data-design-text-token="mono-md" class="font-mono text-mono-md text-light-on-surface-variant tabular-nums">Mo, 7. Dez</span>
+              </div>
+              <div class="p-gutter-md flex-1 flex flex-col justify-between gap-gutter-md">
+                <div class="flex items-start justify-between gap-gutter-sm">
+                  <div>
+                    <span data-design-text-token="label-sm" class="font-label text-label-sm uppercase text-light-primary">Heute im Stundenplan</span>
+                    <h2 data-design-text-token="headline-sm" class="font-headline text-headline-sm text-light-on-surface">Stundenplan — Klasse PFA 26.27b</h2>
+                  </div>
+                  <span data-component-id="badge-numeric" data-component-type="badge" data-component-variant="numeric" role="status" class="inline-flex items-center px-2.5 py-1 rounded-full bg-light-secondary-container text-light-on-secondary-container tabular-nums shrink-0">
+                    <span data-design-text-token="label-sm" class="font-label text-label-sm">0 Stunden</span>
+                  </span>
+                </div>
+
+                <div class="divide-y divide-light-outline-variant/40 border border-light-outline-variant/40 rounded-md bg-white/85">
+                  <div class="px-3.5 py-2 flex items-center justify-between gap-gutter-sm">
+                    <span data-design-text-token="mono-md" class="font-mono text-mono-md text-light-primary tabular-nums">08:00–09:30</span>
+                    <span data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant">Selbstlernzeit • Kapitel 1.2</span>
+                  </div>
+                  <div class="px-3.5 py-2 flex items-center justify-between gap-gutter-sm">
+                    <span data-design-text-token="mono-md" class="font-mono text-mono-md text-light-primary tabular-nums">09:45–11:15</span>
+                    <span data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant">Frei für Wiederholung</span>
+                  </div>
+                </div>
+
+                <footer class="flex items-center justify-between gap-gutter-sm pt-gutter-sm border-t border-light-outline-variant/40">
+                  <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant">Kein Pflichtunterricht</span>
+                  <a href="#desktop-apps" data-component-id="button-with-icon" data-component-type="button" data-component-variant="with-icon" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-md bg-light-primary text-light-on-primary font-label text-label-md shrink-0 shadow-sm transition-transform duration-state-change ease-state-change hover:opacity-90 active:scale-95">
+                    <span data-design-text-token="label-md">Desktop-Apps</span>
+                    <span class="material-symbols-outlined text-base" aria-hidden="true">apps</span>
+                  </a>
+                </footer>
+              </div>
+            </article>
+          </div>
+
+          <!-- Widget 3: Hausaufgaben -->
+          <div class="relative h-full">
+            <div aria-hidden="true" class="pointer-events-none absolute -bottom-3 left-6 right-6 h-8 rounded-full blur-xl opacity-90 -z-10 underglow-mint"></div>
+            <article data-component-id="card-action" data-component-type="card" data-component-variant="action" class="h-full rounded-xl bg-white/80 backdrop-blur-xl border border-white/95 shadow-[0_14px_34px_-10px_rgba(13,148,136,0.22)] overflow-hidden flex flex-col sm:flex-row">
+              <div class="bg-light-surface-container-low/80 p-gutter-md flex flex-col items-center justify-center sm:w-40 shrink-0 border-b sm:border-b-0 sm:border-r border-light-outline-variant/40 text-center gap-gutter-xs">
+                <div class="w-12 h-12 rounded-lg bg-white/95 border border-white shadow-[0_6px_14px_-3px_rgba(13,148,136,0.28)] flex items-center justify-center">
+                  <span class="material-symbols-outlined text-2xl text-light-secondary" aria-hidden="true">assignment_turned_in</span>
+                </div>
+                <span data-design-text-token="display-lg" class="font-display text-display-lg text-light-secondary tabular-nums">0</span>
+                <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface">Offene Aufgaben</span>
+                <span data-design-text-token="mono-md" class="font-mono text-mono-md text-light-on-surface-variant tabular-nums">PFA 26.27b</span>
+              </div>
+              <div class="p-gutter-md flex-1 flex flex-col justify-between gap-gutter-md">
+                <div class="flex items-start justify-between gap-gutter-sm">
+                  <div>
+                    <span data-design-text-token="label-sm" class="font-label text-label-sm uppercase text-light-secondary">Aufgaben &amp; Abgaben</span>
+                    <h2 data-design-text-token="headline-sm" class="font-headline text-headline-sm text-light-on-surface">Hausaufgaben</h2>
+                  </div>
+                  <span data-component-id="badge-numeric" data-component-type="badge" data-component-variant="numeric" role="status" class="inline-flex items-center px-2.5 py-1 rounded-full bg-light-secondary-container text-light-on-secondary-container tabular-nums shrink-0">
+                    <span data-design-text-token="label-sm" class="font-label text-label-sm">0 offen</span>
+                  </span>
+                </div>
+
+                <div class="divide-y divide-light-outline-variant/40 border border-light-outline-variant/40 rounded-md bg-white/85">
+                  <div class="px-3.5 py-2 flex items-center justify-between gap-gutter-sm">
+                    <span data-design-text-token="mono-md" class="font-mono text-mono-md text-light-secondary tabular-nums">Erledigt</span>
+                    <span data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant">Alle Aufgaben abgehakt</span>
+                  </div>
+                  <div class="px-3.5 py-2 flex items-center justify-between gap-gutter-sm">
+                    <span data-design-text-token="mono-md" class="font-mono text-mono-md text-light-primary tabular-nums">Fr, 11. Dez</span>
+                    <span data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant">Abgabe • Lernfeld 1.2</span>
+                  </div>
+                </div>
+
+                <footer class="flex items-center justify-between gap-gutter-sm pt-gutter-sm border-t border-light-outline-variant/40">
+                  <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant">Alles erledigt</span>
+                  <a href="#hausaufgaben" data-component-id="button-with-icon" data-component-type="button" data-component-variant="with-icon" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-md bg-light-primary text-light-on-primary font-label text-label-md shrink-0 shadow-sm transition-transform duration-state-change ease-state-change hover:opacity-90 active:scale-95">
+                    <span data-design-text-token="label-md">Aufgaben öffnen</span>
+                    <span class="material-symbols-outlined text-base" aria-hidden="true">checklist</span>
+                  </a>
+                </footer>
+              </div>
+            </article>
+          </div>
+
+          <!-- Widget 4: Schnell-Werkzeuge -->
+          <div class="relative h-full">
+            <div aria-hidden="true" class="pointer-events-none absolute -bottom-3 left-6 right-6 h-8 rounded-full blur-xl opacity-90 -z-10 underglow-amber"></div>
+            <article data-component-id="card-action" data-component-type="card" data-component-variant="action" class="h-full rounded-xl bg-white/80 backdrop-blur-xl border border-white/95 shadow-[0_14px_34px_-10px_rgba(217,119,6,0.20)] overflow-hidden flex flex-col sm:flex-row">
+              <div class="bg-light-surface-container-low/80 p-gutter-md flex flex-col items-center justify-center sm:w-40 shrink-0 border-b sm:border-b-0 sm:border-r border-light-outline-variant/40 text-center gap-gutter-xs">
+                <div class="w-12 h-12 rounded-lg bg-white/95 border border-white shadow-[0_6px_14px_-3px_rgba(217,119,6,0.28)] flex items-center justify-center">
+                  <span class="material-symbols-outlined text-2xl text-light-tertiary" aria-hidden="true">document_scanner</span>
+                </div>
+                <span data-design-text-token="display-lg" class="font-display text-display-lg text-light-tertiary tabular-nums">3</span>
+                <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface">Werkzeuge</span>
+                <span data-design-text-token="mono-md" class="font-mono text-mono-md text-light-on-surface-variant tabular-nums">Griffbereit</span>
+              </div>
+              <div class="p-gutter-md flex-1 flex flex-col justify-between gap-gutter-md">
+                <div class="flex items-start justify-between gap-gutter-sm">
+                  <div>
+                    <span data-design-text-token="label-sm" class="font-label text-label-sm uppercase text-light-tertiary">Werkbank-Schublade</span>
+                    <h2 data-design-text-token="headline-sm" class="font-headline text-headline-sm text-light-on-surface">Schnell-Werkzeuge</h2>
+                  </div>
+                  <span data-component-id="badge-numeric" data-component-type="badge" data-component-variant="numeric" role="status" class="inline-flex items-center px-2.5 py-1 rounded-full bg-light-secondary-container text-light-on-secondary-container tabular-nums shrink-0">
+                    <span data-design-text-token="label-sm" class="font-label text-label-sm">3 aktiv</span>
+                  </span>
+                </div>
+
+                <div class="divide-y divide-light-outline-variant/40 border border-light-outline-variant/40 rounded-md bg-white/85">
+                  <div class="px-3.5 py-2 flex items-center justify-between gap-gutter-sm">
+                    <span data-design-text-token="mono-md" class="font-mono text-mono-md text-light-tertiary">Scanner</span>
+                    <span data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant">Arbeitsblätter digitalisieren</span>
+                  </div>
+                  <div class="px-3.5 py-2 flex items-center justify-between gap-gutter-sm">
+                    <span data-design-text-token="mono-md" class="font-mono text-mono-md text-light-secondary">KI-Decks</span>
+                    <span data-design-text-token="body-sm" class="font-body text-body-sm text-light-on-surface-variant">Lernkarten • Kapitel 1.2</span>
+                  </div>
+                </div>
+
+                <footer class="flex items-center justify-between gap-gutter-sm pt-gutter-sm border-t border-light-outline-variant/40">
+                  <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-on-surface-variant">In der Schublade</span>
+                  <a href="../scanner-app/ScannerApp.html" data-component-id="button-with-icon" data-component-type="button" data-component-variant="with-icon" class="inline-flex items-center gap-1.5 px-3 py-2 rounded-md bg-light-primary text-light-on-primary font-label text-label-md shrink-0 shadow-sm transition-transform duration-state-change ease-state-change hover:opacity-90 active:scale-95">
+                    <span data-design-text-token="label-md">Werkzeuge öffnen</span>
+                    <span class="material-symbols-outlined text-base" aria-hidden="true">build</span>
+                  </a>
+                </footer>
+              </div>
+            </article>
+          </div>
+
+        </section>
+
+        <!-- Desktop App Icons Row (Bright Glass Style with Indirect Underglow) -->
+        <section id="desktop-apps" aria-label="Desktop-Apps" class="pt-gutter-sm">
+          <div class="grid grid-cols-3 sm:grid-cols-6 gap-gutter-md max-w-4xl mx-auto">
+            <a href="../fachbuch-reader/FachbuchReader.html" data-component-id="card-interactive" data-component-type="card" data-component-variant="interactive" class="group flex flex-col items-center gap-gutter-xs text-center">
+              <div class="relative">
+                <div aria-hidden="true" class="pointer-events-none absolute -bottom-2 left-1 right-1 h-5 rounded-full blur-md opacity-90 -z-10 underglow-blue transition-opacity group-hover:opacity-100"></div>
+                <div class="w-16 h-16 rounded-lg bg-white/85 backdrop-blur-xl border border-white shadow-[0_10px_22px_-6px_rgba(33,112,228,0.28)] flex items-center justify-center transition-transform duration-card-lift ease-card-lift group-hover:-translate-y-1">
+                  <span class="material-symbols-outlined text-3xl text-light-primary" aria-hidden="true">menu_book</span>
+                </div>
+              </div>
+              <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface">Fachbuch</span>
+            </a>
+
+            <a href="../ce-lernordner/CELernordner.html" data-component-id="card-interactive" data-component-type="card" data-component-variant="interactive" class="group flex flex-col items-center gap-gutter-xs text-center">
+              <div class="relative">
+                <div aria-hidden="true" class="pointer-events-none absolute -bottom-2 left-1 right-1 h-5 rounded-full blur-md opacity-90 -z-10 underglow-amber transition-opacity group-hover:opacity-100"></div>
+                <div class="w-16 h-16 rounded-lg bg-white/85 backdrop-blur-xl border border-white shadow-[0_10px_22px_-6px_rgba(217,119,6,0.26)] flex items-center justify-center transition-transform duration-card-lift ease-card-lift group-hover:-translate-y-1">
+                  <span class="material-symbols-outlined text-3xl text-light-tertiary" aria-hidden="true">folder_open</span>
+                </div>
+              </div>
+              <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface">CE-Ordner</span>
+            </a>
+
+            <a href="../collegeblock-pdfs/CollegeblockPDFs.html" data-component-id="card-interactive" data-component-type="card" data-component-variant="interactive" class="group flex flex-col items-center gap-gutter-xs text-center">
+              <div class="relative">
+                <div aria-hidden="true" class="pointer-events-none absolute -bottom-2 left-1 right-1 h-5 rounded-full blur-md opacity-90 -z-10 underglow-mint transition-opacity group-hover:opacity-100"></div>
+                <div class="w-16 h-16 rounded-lg bg-white/85 backdrop-blur-xl border border-white shadow-[0_10px_22px_-6px_rgba(13,148,136,0.26)] flex items-center justify-center transition-transform duration-card-lift ease-card-lift group-hover:-translate-y-1">
+                  <span class="material-symbols-outlined text-3xl text-light-secondary" aria-hidden="true">edit_note</span>
+                </div>
+              </div>
+              <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface">Collegeblock</span>
+            </a>
+
+            <a href="../stundenplan-pausen/StundenplanPausen.html" data-component-id="card-interactive" data-component-type="card" data-component-variant="interactive" class="group flex flex-col items-center gap-gutter-xs text-center">
+              <div class="relative">
+                <div aria-hidden="true" class="pointer-events-none absolute -bottom-2 left-1 right-1 h-5 rounded-full blur-md opacity-90 -z-10 underglow-cyan transition-opacity group-hover:opacity-100"></div>
+                <div class="w-16 h-16 rounded-lg bg-white/85 backdrop-blur-xl border border-white shadow-[0_10px_22px_-6px_rgba(14,165,233,0.26)] flex items-center justify-center transition-transform duration-card-lift ease-card-lift group-hover:-translate-y-1">
+                  <span class="material-symbols-outlined text-3xl text-light-primary" aria-hidden="true">calendar_today</span>
+                </div>
+              </div>
+              <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface">Stundenplan</span>
+            </a>
+
+            <a href="#lernkarten" data-component-id="card-interactive" data-component-type="card" data-component-variant="interactive" class="group flex flex-col items-center gap-gutter-xs text-center">
+              <div class="relative">
+                <div aria-hidden="true" class="pointer-events-none absolute -bottom-2 left-1 right-1 h-5 rounded-full blur-md opacity-90 -z-10 underglow-mint transition-opacity group-hover:opacity-100"></div>
+                <div class="w-16 h-16 rounded-lg bg-white/85 backdrop-blur-xl border border-white shadow-[0_10px_22px_-6px_rgba(13,148,136,0.26)] flex items-center justify-center transition-transform duration-card-lift ease-card-lift group-hover:-translate-y-1">
+                  <span class="material-symbols-outlined text-3xl text-light-secondary" aria-hidden="true">style</span>
+                </div>
+              </div>
+              <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface">Lernkarten</span>
+            </a>
+
+            <a href="../einstellungen-datenschutz/EinstellungenDatenschutz.html" data-component-id="card-interactive" data-component-type="card" data-component-variant="interactive" class="group relative flex flex-col items-center gap-gutter-xs text-center">
+              <div class="relative">
+                <div aria-hidden="true" class="pointer-events-none absolute -bottom-2 left-1 right-1 h-5 rounded-full blur-md opacity-90 -z-10 underglow-blue transition-opacity group-hover:opacity-100"></div>
+                <div class="relative w-16 h-16 rounded-lg bg-white/85 backdrop-blur-xl border border-white shadow-[0_10px_22px_-6px_rgba(33,112,228,0.24)] flex items-center justify-center transition-transform duration-card-lift ease-card-lift group-hover:-translate-y-1">
+                  <span class="material-symbols-outlined text-3xl text-light-on-surface" aria-hidden="true">settings</span>
+                  <span class="absolute -top-1.5 -right-1.5 w-5 h-5 rounded-full bg-light-primary text-light-on-primary font-label text-label-sm flex items-center justify-center shadow">1</span>
+                </div>
+              </div>
+              <span data-design-text-token="label-md" class="font-label text-label-md text-light-on-surface">Einstellungen</span>
+            </a>
+          </div>
+        </section>
+
+      </div>
+    </main>
+
+    <!-- Bottom Glass Desktop Dock with Indirect Ambient Lighting -->
+    <footer class="w-full px-gutter-lg pb-gutter-md pt-gutter-sm flex justify-center">
+      <div class="relative inline-flex">
+        <div aria-hidden="true" class="pointer-events-none absolute -bottom-2 left-6 right-6 h-6 rounded-full blur-xl opacity-85 -z-10 underglow-blue"></div>
+        <nav aria-label="Desktop-Dock" class="inline-flex items-center gap-gutter-sm px-gutter-md py-2.5 rounded-xl bg-white/80 backdrop-blur-xl border border-white/95 shadow-[0_14px_30px_-8px_rgba(33,112,228,0.22)]">
+          <a href="../fachbuch-reader/FachbuchReader.html" aria-label="Fachbuch" class="relative w-12 h-12 rounded-lg bg-white/90 border border-light-outline-variant/50 shadow-[0_6px_14px_-4px_rgba(33,112,228,0.25)] flex items-center justify-center transition-transform duration-card-lift ease-card-lift hover:-translate-y-1">
+            <span class="material-symbols-outlined text-2xl text-light-primary" aria-hidden="true">menu_book</span>
+          </a>
+          <a href="../ce-lernordner/CELernordner.html" aria-label="CE-Ordner" class="relative w-12 h-12 rounded-lg bg-white/90 border border-light-outline-variant/50 shadow-[0_6px_14px_-4px_rgba(217,119,6,0.25)] flex items-center justify-center transition-transform duration-card-lift ease-card-lift hover:-translate-y-1">
+            <span class="material-symbols-outlined text-2xl text-light-tertiary" aria-hidden="true">folder_open</span>
+          </a>
+          <a href="../collegeblock-pdfs/CollegeblockPDFs.html" aria-label="Collegeblock" class="relative w-12 h-12 rounded-lg bg-white/90 border border-light-outline-variant/50 shadow-[0_6px_14px_-4px_rgba(13,148,136,0.25)] flex items-center justify-center transition-transform duration-card-lift ease-card-lift hover:-translate-y-1">
+            <span class="material-symbols-outlined text-2xl text-light-secondary" aria-hidden="true">edit_note</span>
+          </a>
+          <a href="../stundenplan-pausen/StundenplanPausen.html" aria-label="Kalender Montag 7" class="relative w-12 h-12 rounded-lg bg-white/90 border border-light-outline-variant/50 shadow-[0_6px_14px_-4px_rgba(14,165,233,0.25)] flex flex-col items-center justify-center transition-transform duration-card-lift ease-card-lift hover:-translate-y-1">
+            <span data-design-text-token="label-sm" class="font-label text-label-sm text-light-primary leading-none">Mo</span>
+            <span data-design-text-token="title-md" class="font-title text-title-md text-light-on-surface leading-none tabular-nums">7</span>
+          </a>
+          <a href="../scanner-app/ScannerApp.html" aria-label="Scanner &amp; Werkzeuge" class="relative w-12 h-12 rounded-lg bg-white/90 border border-light-outline-variant/50 shadow-[0_6px_14px_-4px_rgba(33,112,228,0.22)] flex items-center justify-center transition-transform duration-card-lift ease-card-lift hover:-translate-y-1">
+            <span class="material-symbols-outlined text-2xl text-light-on-surface" aria-hidden="true">document_scanner</span>
+          </a>
+          <span class="w-px h-8 bg-light-outline-variant/50 mx-1" aria-hidden="true"></span>
+          <button type="button" onclick="toggleOverlayWidget(true)" aria-label="3D-Fachbuch öffnen" class="relative w-12 h-12 rounded-lg bg-light-primary text-light-on-primary shadow-[0_8px_18px_-4px_rgba(0,88,190,0.45)] flex items-center justify-center transition-transform duration-card-lift ease-card-lift hover:-translate-y-1">
+            <span class="material-symbols-outlined text-2xl" aria-hidden="true">auto_stories</span>
+          </button>
+        </nav>
+      </div>
+    </footer>
+
+    <!-- Collapsible, Draggable, Pinch-Zoomable Bound 3D Book Widget -->
+    <aside id="floating-book-widget" aria-label="Gebundenes 3D-Fachbuch" class="fixed bottom-24 right-6 z-50 select-none">
+      <!-- Expanded Bound Book (Hidden by default on desktop so all 4 equal widgets stay unobstructed) -->
+      <div id="overlay-widget-expanded" class="hidden book-3d-open w-80 sm:w-[460px] rounded-sm relative">
+        <div class="flex items-center justify-between gap-2 mb-1.5">
+          <div id="widget-drag-handle" class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-white/90 backdrop-blur-md border border-light-outline-variant/60 text-light-on-surface shadow-sm cursor-grab active:cursor-grabbing">
+            <span class="material-symbols-outlined text-sm" aria-hidden="true">drag_indicator</span>
+            <span id="widget-zoom-badge" data-design-text-token="label-sm" class="font-mono text-label-sm text-light-secondary tabular-nums">100%</span>
+          </div>
+          <div class="flex items-center gap-1">
+            <button type="button" id="btn-pin-widget" onclick="togglePinWidget()" aria-label="Position fixieren" class="w-7 h-7 rounded-full bg-white/90 backdrop-blur-md border border-light-outline-variant/60 text-light-on-surface shadow-sm flex items-center justify-center hover:bg-light-surface-container-high">
+              <span id="pin-icon" class="material-symbols-outlined text-sm" aria-hidden="true">push_pin</span>
+            </button>
+            <button type="button" onclick="toggleOverlayWidget(false)" aria-label="Buch zuklappen" class="w-7 h-7 rounded-full bg-white/90 backdrop-blur-md border border-light-outline-variant/60 text-light-on-surface shadow-sm flex items-center justify-center hover:bg-light-surface-container-high">
+              <span class="material-symbols-outlined text-sm" aria-hidden="true">close_fullscreen</span>
+            </button>
+          </div>
+        </div>
+
+        <div id="book-zoom-container" class="overflow-hidden rounded-sm touch-none">
+          <div id="book-zoom-inner" class="grid grid-cols-2 transition-transform duration-state-change ease-state-change origin-center">
+            <!-- Left Textbook Page (S. 42) -->
+            <div class="book-gutter-left pt-0 pl-2 pb-1.5 pr-0 border border-r-0 border-light-outline-variant rounded-l-sm flex flex-col">
+              <div class="flex items-center justify-between pr-2 pb-1 pt-0.5">
+                <span id="book-left-chapter" class="tb-bg-magenta font-title text-label-sm w-4 h-4 rounded-b-sm flex items-center justify-center shrink-0">1</span>
+                <span id="book-left-header" class="text-label-sm text-light-on-surface pl-1">1.2 Eigene Lernprozesse</span>
+              </div>
+              <div class="tb-page-paper flex-1 p-2 flex flex-col justify-between gap-1.5 shadow-inner">
+                <div class="grid grid-cols-2 gap-1.5">
+                  <div class="flex flex-col gap-1">
+                    <h3 id="book-left-title" class="tb-magenta text-label-sm font-bold leading-tight">Lernprozesse planen</h3>
+                    <p id="book-left-body" class="text-body-sm leading-snug text-light-on-surface">
+                      Lernziele werden in Etappen gegliedert und mit Arbeitszeiten verknüpft.
+                    </p>
+                  </div>
+                  <div class="flex flex-col gap-1">
+                    <h4 class="tb-magenta text-label-sm font-bold leading-tight">Sozialformen</h4>
+                    <div class="border tb-border-magenta rounded-sm overflow-hidden text-label-sm leading-tight">
+                      <div class="grid grid-cols-3 border-b tb-border-magenta">
+                        <span class="tb-table-tint p-0.5 font-bold">Einzel</span>
+                        <span class="col-span-2 p-0.5">Lesen &amp; Notieren</span>
+                      </div>
+                      <div class="grid grid-cols-3">
+                        <span class="tb-table-tint p-0.5 font-bold">Gruppe</span>
+                        <span class="col-span-2 p-0.5">Erarbeitung</span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+                <div class="flex items-center justify-between pt-1 border-t border-light-outline-variant">
+                  <div class="flex items-center gap-1">
+                    <button type="button" onclick="flipWidgetPage(-1)" class="inline-flex items-center gap-0.5 font-label text-label-sm text-light-primary hover:underline">
+                      <span class="material-symbols-outlined text-sm" aria-hidden="true">chevron_left</span>
+                      <span>Zurück</span>
+                    </button>
+                    <span id="book-left-page" class="text-label-sm text-light-on-surface tabular-nums">42</span>
+                  </div>
+                  <span class="text-label-sm text-light-on-surface-variant">Kapitel 1</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Right Textbook Page (S. 43) -->
+            <div class="book-gutter-right pt-0 pr-2 pb-1.5 pl-0 border border-light-outline-variant rounded-r-sm flex flex-col">
+              <div class="flex items-center justify-between pl-2 pb-1 pt-0.5">
+                <span id="book-right-header" class="text-label-sm text-light-on-surface pr-1">1.2 Lernprozesse</span>
+                <span id="book-right-chapter" class="tb-bg-magenta font-title text-label-sm w-4 h-4 rounded-b-sm flex items-center justify-center shrink-0">1</span>
+              </div>
+              <div class="tb-page-paper flex-1 p-2 flex flex-col justify-between gap-1.5 shadow-inner">
+                <div class="grid grid-cols-2 gap-1.5">
+                  <div class="flex flex-col gap-1">
+                    <h3 id="book-right-title" class="tb-magenta text-label-sm font-bold leading-tight">Lerngruppen</h3>
+                    <ul class="text-body-sm leading-tight text-light-on-surface space-y-0.5">
+                      <li class="flex items-start gap-0.5"><span class="tb-magenta font-bold">•</span><span>Offenheit</span></li>
+                      <li class="flex items-start gap-0.5"><span class="tb-magenta font-bold">•</span><span>Akzeptanz</span></li>
+                    </ul>
+                  </div>
+                  <div class="flex flex-col gap-1">
+                    <div class="border border-light-outline p-1 bg-light-surface-container-lowest">
+                      <div class="flex items-center justify-between gap-0.5 text-label-sm font-bold text-light-on-surface">
+                        <span>Phase 1</span>
+                        <span class="flex gap-0.5">
+                          <span class="w-2 h-2 tb-sq-y inline-block"></span>
+                          <span class="w-2 h-2 tb-sq-g inline-block"></span>
+                        </span>
+                      </div>
+                      <div class="text-center text-label-sm text-light-on-surface-variant leading-none my-0.5">↓</div>
+                      <div class="flex items-center justify-between gap-0.5 text-label-sm font-bold text-light-on-surface">
+                        <span>Phase 2</span>
+                        <span class="flex gap-0.5">
+                          <span class="w-2 h-2 tb-sq-o inline-block"></span>
+                          <span class="w-2 h-2 tb-sq-b inline-block"></span>
+                        </span>
+                      </div>
+                    </div>
+                    <span id="book-right-note" class="text-label-sm text-light-on-surface-variant leading-tight">Abb. 1 Gruppenpuzzle</span>
+                  </div>
+                </div>
+                <div class="flex items-center justify-between pt-1 border-t border-light-outline-variant">
+                  <a href="../fachbuch-reader/FachbuchReader.html" class="text-label-sm font-semibold text-light-primary underline">Vollbild</a>
+                  <div class="flex items-center gap-1">
+                    <span id="book-right-page" class="text-label-sm text-light-on-surface tabular-nums">43</span>
+                    <button type="button" onclick="flipWidgetPage(1)" class="inline-flex items-center gap-0.5 font-label text-label-sm text-light-primary hover:underline">
+                      <span>Weiter</span>
+                      <span class="material-symbols-outlined text-sm" aria-hidden="true">chevron_right</span>
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Collapsed Book Pill -->
+      <button id="overlay-widget-collapsed" type="button" onclick="toggleOverlayWidget(true)" aria-label="3D-Fachbuch aufklappen" class="inline-flex items-center gap-gutter-sm px-gutter-md py-2.5 rounded-full bg-white/90 backdrop-blur-xl text-light-on-surface shadow-[0_10px_24px_-6px_rgba(33,112,228,0.28)] border border-white hover:bg-light-surface-container-high transition-colors duration-state-change ease-state-change">
+        <span class="material-symbols-outlined text-lg text-light-primary" aria-hidden="true">auto_stories</span>
+        <span data-design-text-token="label-lg" class="font-label text-label-lg">3D-Fachbuch</span>
+        <span class="material-symbols-outlined text-lg text-light-secondary" aria-hidden="true">open_in_full</span>
+      </button>
+    </aside>
+
+  </div>
+
+  <script>
+    const spreads = [
+      { leftPage: '42', rightPage: '43', chapter: '1', header: '1.2 Eigene Lernprozesse', leftTitle: 'Lernprozesse planen', leftBody: 'Lernziele werden in Etappen gegliedert und mit Arbeitszeiten verknüpft.', rightTitle: 'Lerngruppen', note: 'Abb. 1 Gruppenpuzzle' },
+      { leftPage: '44', rightPage: '45', chapter: '1', header: '1.3 Lerntechniken', leftTitle: 'Lernkarten nutzen', leftBody: 'Fachbegriffe und Pflegeabläufe lassen sich durch aktives Abfragen sicher einprägen.', rightTitle: 'Pflegebericht', note: 'Abb. 2 Lernkartei' },
+      { leftPage: '12', rightPage: '13', chapter: '2', header: '2.1 Vitalzeichen', leftTitle: 'Ruhepuls & Blutdruck', leftBody: 'Vor jeder Messung 5 Minuten Ruhephase einhalten und Werte direkt dokumentieren.', rightTitle: 'Abweichungen melden', note: 'Abb. 3 Messpunkte' }
+    ];
+    let spreadIdx = 0;
+    let isPinned = false;
+    let currentScale = 1;
+
+    function toggleOverlayWidget(expand) {
+      const expanded = document.getElementById('overlay-widget-expanded');
+      const collapsed = document.getElementById('overlay-widget-collapsed');
+      if (expand) {
+        expanded.classList.remove('hidden');
+        collapsed.classList.add('hidden');
+        collapsed.classList.remove('inline-flex');
+      } else {
+        expanded.classList.add('hidden');
+        collapsed.classList.remove('hidden');
+        collapsed.classList.add('inline-flex');
+      }
+    }
+
+    function togglePinWidget() {
+      isPinned = !isPinned;
+      const btn = document.getElementById('btn-pin-widget');
+      const handle = document.getElementById('widget-drag-handle');
+      if (isPinned) {
+        btn.className = 'w-7 h-7 rounded-full bg-light-primary border border-light-primary text-light-on-primary shadow-sm flex items-center justify-center';
+        handle.classList.add('opacity-60');
+      } else {
+        btn.className = 'w-7 h-7 rounded-full bg-white/90 backdrop-blur-md border border-light-outline-variant/60 text-light-on-surface shadow-sm flex items-center justify-center hover:bg-light-surface-container-high';
+        handle.classList.remove('opacity-60');
+      }
+    }
+
+    function flipWidgetPage(dir) {
+      spreadIdx = (spreadIdx + dir + spreads.length) % spreads.length;
+      const s = spreads[spreadIdx];
+      document.getElementById('book-left-page').textContent = s.leftPage;
+      document.getElementById('book-right-page').textContent = s.rightPage;
+      document.getElementById('book-left-chapter').textContent = s.chapter;
+      document.getElementById('book-right-chapter').textContent = s.chapter;
+      document.getElementById('book-left-header').textContent = s.header;
+      document.getElementById('book-right-header').textContent = s.header;
+      document.getElementById('book-left-title').textContent = s.leftTitle;
+      document.getElementById('book-left-body').textContent = s.leftBody;
+      document.getElementById('book-right-title').textContent = s.rightTitle;
+      document.getElementById('book-right-note').textContent = s.note;
+    }
+
+    const widget = document.getElementById('floating-book-widget');
+    const dragHandle = document.getElementById('widget-drag-handle');
+    let dragging = false, startX = 0, startY = 0, origLeft = 0, origTop = 0;
+
+    dragHandle.addEventListener('pointerdown', e => {
+      if (isPinned) return;
+      dragging = true;
+      const rect = widget.getBoundingClientRect();
+      startX = e.clientX;
+      startY = e.clientY;
+      origLeft = rect.left;
+      origTop = rect.top;
+      widget.style.right = 'auto';
+      widget.style.bottom = 'auto';
+      widget.style.left = origLeft + 'px';
+      widget.style.top = origTop + 'px';
+      dragHandle.setPointerCapture(e.pointerId);
+    });
+    dragHandle.addEventListener('pointermove', e => {
+      if (!dragging) return;
+      widget.style.left = (origLeft + e.clientX - startX) + 'px';
+      widget.style.top = (origTop + e.clientY - startY) + 'px';
+    });
+    dragHandle.addEventListener('pointerup', () => { dragging = false; });
+
+    const zoomContainer = document.getElementById('book-zoom-container');
+    const zoomInner = document.getElementById('book-zoom-inner');
+    const zoomBadge = document.getElementById('widget-zoom-badge');
+    let pinchStartDist = 0, pinchStartScale = 1;
+
+    function applyScale(next) {
+      currentScale = Math.min(2.4, Math.max(1, next));
+      zoomInner.style.transform = 'scale(' + currentScale.toFixed(2) + ')';
+      zoomBadge.textContent = Math.round(currentScale * 100) + '%';
+    }
+
+    zoomContainer.addEventListener('touchstart', e => {
+      if (e.touches.length === 2) {
+        pinchStartDist = Math.hypot(
+          e.touches[0].clientX - e.touches[1].clientX,
+          e.touches[0].clientY - e.touches[1].clientY
+        );
+        pinchStartScale = currentScale;
+      }
+    }, { passive: true });
+
+    zoomContainer.addEventListener('touchmove', e => {
+      if (e.touches.length === 2 && pinchStartDist > 0) {
+        const dist = Math.hypot(
+          e.touches[0].clientX - e.touches[1].clientX,
+          e.touches[0].clientY - e.touches[1].clientY
+        );
+        applyScale(pinchStartScale * (dist / pinchStartDist));
+      }
+    }, { passive: true });
+
+    zoomContainer.addEventListener('dblclick', () => {
+      applyScale(currentScale > 1.2 ? 1 : 1.6);
+    });
+  </script>
+
+
+</body></html>

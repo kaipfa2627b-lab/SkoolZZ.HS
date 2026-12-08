@@ -131,18 +131,23 @@ class ScannerMainActivity : ComponentActivity() {
         setContent {
             MaterialTheme(
                 colorScheme = lightColorScheme(
-                    primary = SkoolzzPalette.TealFriendly,
+                    primary = SkoolzzPalette.PrimaryCobalt,
                     onPrimary = Color.White,
-                    secondary = SkoolzzPalette.VioletFriendly,
+                    primaryContainer = SkoolzzPalette.PrimaryContainerBlue,
+                    secondary = SkoolzzPalette.TealFriendly,
                     onSecondary = Color.White,
-                    tertiary = SkoolzzPalette.PinkFriendly,
+                    secondaryContainer = SkoolzzPalette.TealContainer,
+                    onSecondaryContainer = SkoolzzPalette.TealContainerText,
+                    tertiary = SkoolzzPalette.AmberTertiary,
                     onTertiary = Color.White,
                     background = SkoolzzPalette.LightBackground,
                     onBackground = SkoolzzPalette.LightTextPrimary,
                     surface = SkoolzzPalette.LightSurface,
                     onSurface = SkoolzzPalette.LightTextPrimary,
                     surfaceVariant = SkoolzzPalette.LightSurfaceSoft,
-                    onSurfaceVariant = SkoolzzPalette.LightTextSecondary
+                    onSurfaceVariant = SkoolzzPalette.LightTextSecondary,
+                    outline = SkoolzzPalette.LightOutline,
+                    outlineVariant = SkoolzzPalette.LightOutlineVariant
                 )
             ) {
                 ScannerAppRoot(unlockTrigger = unlockTrigger)
@@ -273,7 +278,13 @@ private fun ScannerQrOnlyLockScreen(
         modifier = Modifier
             .fillMaxSize()
             .background(
-                Brush.verticalGradient(listOf(SkoolzzPalette.LightBackground, SkoolzzPalette.LightBackgroundWarm))
+                Brush.linearGradient(
+                    listOf(
+                        SkoolzzPalette.LightBackground,
+                        SkoolzzPalette.LightBackgroundWarm,
+                        SkoolzzPalette.LightBackgroundMint
+                    )
+                )
             )
             .windowInsetsPadding(WindowInsets.safeDrawing)
             .padding(20.dp),
@@ -528,7 +539,13 @@ fun StandaloneScannerScreen(
         modifier = Modifier
             .fillMaxSize()
             .background(
-                Brush.verticalGradient(listOf(SkoolzzPalette.LightBackground, SkoolzzPalette.LightBackgroundWarm))
+                Brush.linearGradient(
+                    listOf(
+                        SkoolzzPalette.LightBackground,
+                        SkoolzzPalette.LightBackgroundWarm,
+                        SkoolzzPalette.LightBackgroundMint
+                    )
+                )
             )
             .windowInsetsPadding(WindowInsets.safeDrawing)
             .padding(14.dp),
