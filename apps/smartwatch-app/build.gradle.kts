@@ -15,6 +15,21 @@ android {
     versionName = "1.0"
   }
 
+  buildTypes {
+    create("dist") {
+      initWith(getByName("debug"))
+      isDebuggable = false
+      isMinifyEnabled = true
+      isShrinkResources = true
+      proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"))
+      matchingFallbacks += listOf("release", "debug")
+    }
+  }
+  packaging {
+    jniLibs {
+      useLegacyPackaging = true
+    }
+  }
   compileOptions {
     sourceCompatibility = JavaVersion.VERSION_11
     targetCompatibility = JavaVersion.VERSION_11

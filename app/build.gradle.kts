@@ -54,6 +54,23 @@ android {
       // AI Studio.
       signingConfig = signingConfigs.getByName("debugConfig")
     }
+    create("dist") {
+      initWith(getByName("debug"))
+      isDebuggable = false
+      isMinifyEnabled = true
+      isShrinkResources = true
+      proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
+      matchingFallbacks += listOf("release", "debug")
+      ndk {
+        abiFilters.clear()
+        abiFilters += listOf("arm64-v8a", "armeabi-v7a")
+      }
+    }
+  }
+  packaging {
+    jniLibs {
+      useLegacyPackaging = true
+    }
   }
   compileOptions {
     sourceCompatibility = JavaVersion.VERSION_11

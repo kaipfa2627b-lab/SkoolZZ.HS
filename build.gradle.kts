@@ -42,10 +42,10 @@ abstract class ExportWebsiteApksTask : org.gradle.api.DefaultTask() {
 
 tasks.register<ExportWebsiteApksTask>("exportWebsiteApks") {
   group = "distribution"
-  description = "Baut alle Android-Apps und kopiert signierte Debug-APKs in web/downloads/."
-  dependsOn(":app:assembleDebug", ":apps:scanner-app:assembleDebug", ":apps:smartwatch-app:assembleDebug")
-  appApk.set(layout.projectDirectory.file("app/build/outputs/apk/debug/app-debug.apk"))
-  scannerApk.set(layout.projectDirectory.file("apps/scanner-app/build/outputs/apk/debug/scanner-app-debug.apk"))
-  watchApk.set(layout.projectDirectory.file("apps/smartwatch-app/build/outputs/apk/debug/smartwatch-app-debug.apk"))
+  description = "Baut alle Android-Apps kompakt (R8/ARM) und kopiert installierbare APKs in web/downloads/."
+  dependsOn(":app:assembleDist", ":apps:scanner-app:assembleDist", ":apps:smartwatch-app:assembleDist")
+  appApk.set(layout.projectDirectory.file("app/build/outputs/apk/dist/app-dist.apk"))
+  scannerApk.set(layout.projectDirectory.file("apps/scanner-app/build/outputs/apk/dist/scanner-app-dist.apk"))
+  watchApk.set(layout.projectDirectory.file("apps/smartwatch-app/build/outputs/apk/dist/smartwatch-app-dist.apk"))
   outputDir.set(layout.projectDirectory.dir("web/downloads"))
 }
