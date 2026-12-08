@@ -412,4 +412,68 @@ class SkoolzzCoreLogicTest {
                 )
             )
         }
+
+    @Test
+    fun `multimodal attachment analysis handles homework timetable and notes fallbacks cleanly`() =
+        kotlinx.coroutines.runBlocking {
+            val repo = com.example.data.ai.SkoolzzAiRepository(
+                configProvider = { com.aistudio.skoolzzhs.shared.sync.SupabaseEndpointConfig("", "") }
+            )
+            val hwOutcome = repo.streamMultimodalAnalysis(
+                prompt = "Extrahiere alle Aufgaben für PFA 26.27b",
+                images = emptyList()
+            ) {}
+            assertTrue(hwOutcome.isPlaceholder)
+            assertTrue(hwOutcome.value.contains("|"))
+
+            val noteOutcome = repo.streamMultimodalAnalysis(
+                prompt = "Erstelle strukturierte Unterrichtsnotizen für PFA 26.27b",
+                images = emptyList()
+            ) {}
+            assertTrue(noteOutcome.isPlaceholder)
+            assertTrue(noteOutcome.value.contains("Kernaussage"))
+
+            val deckOutcome = repo.generateGroupPresentation(
+                topic = "Vitalzeichen",
+                participantNames = listOf("Lena", "Emre"),
+                totalMinutes = 10,
+                themeName = "Türkis-Klinik Modern",
+                sourceContext = "Angehängtes Arbeitsblatt S. 1",
+                attachmentImages = emptyList()
+            )
+            assertTrue(deckOutcome.isPlaceholder)
+            assertTrue(deckOutcome.value.slides.isNotEmpty())
+        }
+
+    @Test
+    fun `standalone launcher alias component resolves directly to matching app section`() {
+        assertEquals(
+            com.example.ui.AppSection.FACHBUCH,
+            com.example.ui.SkoolzzViewModel.resolveSectionFromComponentName("com.example.AppFachbuchAlias")
+        )
+        assertEquals(
+            com.example.ui.AppSection.CE_LERNORDNER,
+            com.example.ui.SkoolzzViewModel.resolveSectionFromComponentName("com.example.AppCeOrdnerAlias")
+        )
+        assertEquals(
+            com.example.ui.AppSection.DOCS_BLOCK,
+            com.example.ui.SkoolzzViewModel.resolveSectionFromComponentName("com.example.AppCollegeblockAlias")
+        )
+        assertEquals(
+            com.example.ui.AppSection.STUNDENPLAN,
+            com.example.ui.SkoolzzViewModel.resolveSectionFromComponentName("com.example.AppStundenplanAlias")
+        )
+        assertEquals(
+            com.example.ui.AppSection.PRESENTATIONS,
+            com.example.ui.SkoolzzViewModel.resolveSectionFromComponentName("com.example.AppLernkartenAlias")
+        )
+        assertEquals(
+            com.example.ui.AppSection.SCHULMODUS,
+            com.example.ui.SkoolzzViewModel.resolveSectionFromComponentName("com.example.AppSchulmodusAlias")
+        )
+        assertEquals(
+            null,
+            com.example.ui.SkoolzzViewModel.resolveSectionFromComponentName("com.example.MainActivity")
+        )
+    }
 }

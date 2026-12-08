@@ -53,6 +53,13 @@ Deno.serve(async (req: Request) => {
 
     if (action === "text_analysis") {
       parts.push({ text: `${systemPrompt}\n\nAufgabe:\n${String(body.prompt ?? "").slice(0, 24_000)}` });
+      if (Array.isArray(body.imagesBase64)) {
+        for (const b64 of body.imagesBase64.slice(0, 4)) {
+          if (b64) parts.push({ inlineData: { mimeType: "image/jpeg", data: String(b64) } });
+        }
+      } else if (body.imageBase64) {
+        parts.push({ inlineData: { mimeType: "image/jpeg", data: String(body.imageBase64) } });
+      }
     } else if (action === "image_diagram") {
       parts.push({
         text: `${systemPrompt}\nErkläre die medizinische Abbildung „${String(body.title ?? "Abbildung").slice(0, 200)}“ strukturiert für die Pflegepraxis.`,
@@ -106,6 +113,11 @@ Gesamtdauer (Min): ${Number(body.totalMinutes ?? 10)}
 Theme: ${String(body.themeName ?? "Türkis")}
 Materialauszug: ${String(body.sourceContext ?? "").slice(0, 12_000)}`,
       });
+      if (Array.isArray(body.imagesBase64)) {
+        for (const b64 of body.imagesBase64.slice(0, 4)) {
+          if (b64) parts.push({ inlineData: { mimeType: "image/jpeg", data: String(b64) } });
+        }
+      }
     } else {
       parts.push({ text: String(body.prompt ?? "").slice(0, 24_000) });
     }

@@ -74,7 +74,11 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import kotlinx.coroutines.launch
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -102,14 +106,32 @@ import com.example.data.local.SyncQueueEntity
 import com.example.data.local.WatchCheatSheetEntity
 import com.example.data.preferences.AppThemeStyle
 import com.example.data.preferences.UserSettingsState
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.material.icons.filled.CloudDone
+import androidx.compose.material.icons.filled.Schedule
+import androidx.compose.ui.draw.shadow
 import com.example.ui.AppSection
 import com.example.ui.SystemStatusInfo
 import com.example.ui.components.NeonGlassCard
+import com.example.ui.components.Skoolzz3DBadgePill
+import com.example.ui.components.Skoolzz3DIconBadgeTile
+import com.example.ui.components.Skoolzz3DPrimaryButton
+import com.example.ui.components.Skoolzz3DSecondaryButton
+import com.example.ui.components.Skoolzz3DTextField
+import com.example.ui.components.Skoolzz3DUnderglowCard
+import com.example.ui.theme.AmberTertiary
+import com.example.ui.theme.CobaltContainer
+import com.example.ui.theme.CobaltPrimary
+import com.example.ui.theme.LightOutlineVariant
 import com.example.ui.theme.LocalSkoolzzColors
 import com.example.ui.theme.OverdueRed
 import com.example.ui.theme.PinkAccent
+import com.example.ui.theme.SkyCyan
+import com.example.ui.theme.SlateBevelShadow
+import com.example.ui.theme.TurquoiseGlow
 import com.example.ui.theme.TurquoiseNeon
 import com.example.ui.theme.VioletAccent
+import com.example.ui.theme.WarningAmber
 import com.example.util.QrMatrixHelper
 import com.google.mlkit.vision.barcode.BarcodeScanning
 import com.google.mlkit.vision.common.InputImage
@@ -145,6 +167,17 @@ fun SchoolModeScreen(
     val checklist = remember(settings.isSchoolModeActive, settings.appPinHash) {
         configManager.buildChecklist(pinConfigured = settings.appPinHash.isNotBlank())
     }
+    var osRights by remember { mutableStateOf(com.example.kiosk.KioskSystemRightsHelper.readStatus(context)) }
+    val lifecycleOwner = LocalLifecycleOwner.current
+    DisposableEffect(lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) {
+                osRights = com.example.kiosk.KioskSystemRightsHelper.readStatus(context)
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
     val clipboard = LocalClipboardManager.current
     var loopBlocked by remember(settings.isSchoolModeActive) { mutableStateOf(stateManager.isRecoveryLoopBlocked()) }
     var kioskActionFeedback by remember { mutableStateOf<String?>(null) }
@@ -160,12 +193,13 @@ fun SchoolModeScreen(
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text("Bitte vierstellige App-PIN eingeben, um den Schulmodus zu beenden (Fehlversuche: ${settings.failedPinAttempts}/5).")
-                    OutlinedTextField(
+                    Skoolzz3DTextField(
                         value = pinInput,
                         onValueChange = { pinInput = it.filter(Char::isDigit).take(4) },
-                        label = { Text("4-stellige PIN") },
+                        label = "4-stellige PIN",
                         visualTransformation = PasswordVisualTransformation(),
-                        singleLine = true
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
                     )
                     if (pinError != null) {
                         Text(pinError!!, color = OverdueRed, style = MaterialTheme.typography.labelSmall)
@@ -173,7 +207,7 @@ fun SchoolModeScreen(
                 }
             },
             confirmButton = {
-                Button(onClick = {
+                Skoolzz3DPrimaryButton(onClick = {
                     if (onExitSchoolModeWithPin(pinInput)) {
                         exitStep = 0
                         pinInput = ""
@@ -186,9 +220,11 @@ fun SchoolModeScreen(
                         }
                         pinInput = ""
                     }
-                }) { Text("Schulende") }
+                }) { Text("Schulende", color = Color.White, fontWeight = FontWeight.SemiBold) }
             },
-            dismissButton = { TextButton(onClick = { exitStep = 0 }) { Text("Abbrechen") } }
+            dismissButton = {
+                Skoolzz3DSecondaryButton(onClick = { exitStep = 0 }) { Text("Abbrechen") }
+            }
         )
     }
 
@@ -197,21 +233,50 @@ fun SchoolModeScreen(
             title = "Schulmodus & Kiosk",
             subtitle = "Betriebszustand: ${operatingMode.label} (PFA 26.27b)",
             onOpenMenu = onOpenMenu,
-            onBack = onBack
+            onBack = onBack,
+            eyebrowColor = CobaltPrimary,
+            trailingAction = {
+                Skoolzz3DBadgePill(
+                    text = if (settings.isSchoolModeActive) "Kiosk aktiv" else operatingMode.label
+                )
+            }
         )
 
         LazyColumn(
             modifier = Modifier.fillMaxSize().padding(horizontal = 14.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+            verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
             item {
-                NeonGlassCard(accentColor = if (settings.isSchoolModeActive) TurquoiseNeon else VioletAccent) {
-                    Text(
-                        if (settings.isSchoolModeActive) "Schulmodus aktiv (Querformat & Kiosk)" else "Schulmodus bereit (${operatingMode.label})",
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold
-                    )
-                    Spacer(Modifier.height(6.dp))
+                Skoolzz3DUnderglowCard(
+                    glowColor = if (settings.isSchoolModeActive) TurquoiseGlow else CobaltContainer
+                ) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Skoolzz3DIconBadgeTile(
+                            icon = Icons.Default.Lock,
+                            iconTint = if (settings.isSchoolModeActive) TurquoiseNeon else CobaltPrimary,
+                            glowColor = if (settings.isSchoolModeActive) TurquoiseGlow else CobaltContainer,
+                            size = 44.dp,
+                            cornerRadius = 12.dp,
+                            iconSize = 22.dp
+                        )
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                if (settings.isSchoolModeActive) "Schulmodus aktiv (Querformat & Kiosk)" else "Schulmodus bereit (${operatingMode.label})",
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.Bold
+                            )
+                            Text(
+                                if (ownerStatus.isDeviceOwner) "Android Device Owner aktiv" else "Immersiver Kiosk & OS-Schutz",
+                                style = MaterialTheme.typography.labelSmall,
+                                color = TurquoiseNeon
+                            )
+                        }
+                    }
+                    Spacer(Modifier.height(8.dp))
                     Text(
                         if (ownerStatus.isDeviceOwner) {
                             "Android Device Owner aktiv: Lock Task Mode, Statusleisten-Sperre und BootReceiver sind aktiv. System-Notfallfunktionen bleiben erhalten."
@@ -229,46 +294,58 @@ fun SchoolModeScreen(
                             color = OverdueRed
                         )
                         Spacer(Modifier.height(4.dp))
-                        OutlinedButton(onClick = {
-                            stateManager.clearRecoveryLoopBlock()
-                            loopBlocked = false
-                            kioskActionFeedback = "Absturz-Neustartschutz zurückgesetzt."
-                        }) {
-                            Text("Neustart-Sperre aufheben")
+                        Skoolzz3DSecondaryButton(
+                            onClick = {
+                                stateManager.clearRecoveryLoopBlock()
+                                loopBlocked = false
+                                kioskActionFeedback = "Absturz-Neustartschutz zurückgesetzt."
+                            }
+                        ) {
+                            Text("Neustart-Sperre aufheben", fontWeight = FontWeight.SemiBold)
                         }
                     }
-                    Spacer(Modifier.height(10.dp))
+                    Spacer(Modifier.height(12.dp))
                     if (!settings.isSchoolModeActive) {
-                        Button(onClick = onActivateSchoolMode, modifier = Modifier.testTag("activate_school_mode")) {
-                            Icon(Icons.Default.Lock, contentDescription = null, modifier = Modifier.size(16.dp))
+                        Skoolzz3DPrimaryButton(
+                            onClick = onActivateSchoolMode,
+                            modifier = Modifier.testTag("activate_school_mode")
+                        ) {
+                            Icon(Icons.Default.Lock, contentDescription = null, tint = Color.White, modifier = Modifier.size(16.dp))
                             Spacer(Modifier.width(6.dp))
-                            Text("Schulanfang starten")
+                            Text("Schulanfang starten", color = Color.White, fontWeight = FontWeight.SemiBold)
                         }
                     } else {
                         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                                Button(
+                                Skoolzz3DPrimaryButton(
                                     onClick = { exitStep = if (exitStep == 0) 1 else 2 },
-                                    colors = ButtonDefaults.buttonColors(containerColor = PinkAccent)
+                                    containerColor = PinkAccent,
+                                    topHighlightColor = Color(0xFFE2509C),
+                                    bottomBevelColor = Color(0xFF8C1453)
                                 ) {
-                                    Icon(Icons.Default.ExitToApp, contentDescription = null, modifier = Modifier.size(16.dp))
+                                    Icon(Icons.Default.ExitToApp, contentDescription = null, tint = Color.White, modifier = Modifier.size(16.dp))
                                     Spacer(Modifier.width(6.dp))
-                                    Text(if (exitStep == 1) "Schritt 2: PIN" else "Schulende (2 Schritte)")
+                                    Text(
+                                        if (exitStep == 1) "Schritt 2: PIN" else "Schulende (2 Schritte)",
+                                        color = Color.White,
+                                        fontWeight = FontWeight.SemiBold
+                                    )
                                 }
-                                OutlinedButton(onClick = onExitSchoolModeWithBiometric) {
-                                    Icon(Icons.Default.Fingerprint, contentDescription = null, modifier = Modifier.size(16.dp))
+                                Skoolzz3DSecondaryButton(onClick = onExitSchoolModeWithBiometric) {
+                                    Icon(Icons.Default.Fingerprint, contentDescription = null, tint = CobaltPrimary, modifier = Modifier.size(16.dp))
                                     Spacer(Modifier.width(4.dp))
-                                    Text("Biometrie")
+                                    Text("Biometrie", fontWeight = FontWeight.SemiBold)
                                 }
                             }
-                            OutlinedButton(
+                            Skoolzz3DSecondaryButton(
                                 onClick = { exitStep = 2 },
-                                border = BorderStroke(1.dp, OverdueRed),
+                                borderColor = OverdueRed,
+                                glowColor = OverdueRed,
                                 modifier = Modifier.testTag("school_mode_emergency_exit")
                             ) {
                                 Icon(Icons.Default.Lock, contentDescription = null, tint = OverdueRed, modifier = Modifier.size(16.dp))
                                 Spacer(Modifier.width(6.dp))
-                                Text("Notausgang (direkt per PIN)", color = OverdueRed)
+                                Text("Notausgang (direkt per PIN)", color = OverdueRed, fontWeight = FontWeight.SemiBold)
                             }
                         }
                     }
@@ -276,21 +353,40 @@ fun SchoolModeScreen(
             }
 
             item {
-                NeonGlassCard {
-                    Text("Freigegebene Lernkategorien im Schulmodus", style = MaterialTheme.typography.labelMedium, color = TurquoiseNeon)
-                    Spacer(Modifier.height(8.dp))
+                Skoolzz3DUnderglowCard(glowColor = TurquoiseGlow) {
+                    Text("Freigegebene Lernkategorien im Schulmodus", style = MaterialTheme.typography.labelMedium, color = TurquoiseNeon, fontWeight = FontWeight.Bold)
+                    Spacer(Modifier.height(10.dp))
                     FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        OutlinedButton(onClick = { onNavigateAllowed(AppSection.FACHBUCH) }) { Text("Fachbuch") }
-                        OutlinedButton(onClick = { onNavigateAllowed(AppSection.CE_LERNORDNER) }) { Text("CE-Ordner") }
-                        OutlinedButton(onClick = { onNavigateAllowed(AppSection.DOCS_BLOCK) }) { Text("Collegeblock") }
+                        Skoolzz3DSecondaryButton(onClick = { onNavigateAllowed(AppSection.FACHBUCH) }) {
+                            Text("Fachbuch", fontWeight = FontWeight.SemiBold)
+                        }
+                        Skoolzz3DSecondaryButton(onClick = { onNavigateAllowed(AppSection.CE_LERNORDNER) }) {
+                            Text("CE-Ordner", fontWeight = FontWeight.SemiBold)
+                        }
+                        Skoolzz3DSecondaryButton(onClick = { onNavigateAllowed(AppSection.DOCS_BLOCK) }) {
+                            Text("Collegeblock", fontWeight = FontWeight.SemiBold)
+                        }
                     }
                 }
             }
 
             item {
-                NeonGlassCard(accentColor = VioletAccent) {
-                    Text("Kiosk-Einrichtung & Systemstatus (§13)", style = MaterialTheme.typography.labelMedium, color = VioletAccent)
-                    Spacer(Modifier.height(6.dp))
+                Skoolzz3DUnderglowCard(glowColor = CobaltContainer) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        Skoolzz3DIconBadgeTile(
+                            icon = Icons.Default.Security,
+                            iconTint = CobaltPrimary,
+                            glowColor = CobaltContainer,
+                            size = 38.dp,
+                            cornerRadius = 11.dp,
+                            iconSize = 20.dp
+                        )
+                        Text("Kiosk-Einrichtung & Systemstatus (§13)", style = MaterialTheme.typography.titleSmall, color = CobaltPrimary, fontWeight = FontWeight.Bold)
+                    }
+                    Spacer(Modifier.height(8.dp))
                     checklist.forEach { item ->
                         Text(
                             text = "${if (item.isReady) "[OK]" else "[Offen]"} ${item.title}: ${item.detail}",
@@ -306,19 +402,19 @@ fun SchoolModeScreen(
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
-                        Spacer(Modifier.height(6.dp))
+                        Spacer(Modifier.height(8.dp))
                         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                            OutlinedButton(
+                            Skoolzz3DSecondaryButton(
                                 onClick = {
                                     clipboard.setText(AnnotatedString(ownerStatus.provisioningCommand))
                                     kioskActionFeedback = "ADB-Befehl in Zwischenablage kopiert (siehe auch kiosk/setup_device_owner.sh)."
                                 },
                                 modifier = Modifier.testTag("copy_adb_owner_cmd_button")
                             ) {
-                                Text("ADB-Befehl kopieren")
+                                Text("ADB-Befehl kopieren", fontWeight = FontWeight.SemiBold)
                             }
                             if (settings.isSchoolModeActive) {
-                                OutlinedButton(
+                                Skoolzz3DSecondaryButton(
                                     onClick = {
                                         val act = context as? android.app.Activity
                                         val ok = act?.let { runCatching { it.startLockTask(); true }.getOrDefault(false) } ?: false
@@ -330,14 +426,88 @@ fun SchoolModeScreen(
                                     },
                                     modifier = Modifier.testTag("screen_pinning_fallback_button")
                                 ) {
-                                    Text("App auf Bildschirm fixieren")
+                                    Text("App auf Bildschirm fixieren", fontWeight = FontWeight.SemiBold)
                                 }
                             }
                         }
                     }
                     if (!kioskActionFeedback.isNullOrBlank()) {
                         Spacer(Modifier.height(6.dp))
-                        Text(kioskActionFeedback!!, style = MaterialTheme.typography.labelSmall, color = TurquoiseNeon)
+                        Text(kioskActionFeedback!!, style = MaterialTheme.typography.labelSmall, color = TurquoiseNeon, fontWeight = FontWeight.SemiBold)
+                    }
+                }
+            }
+
+            item {
+                Skoolzz3DUnderglowCard(glowColor = TurquoiseGlow) {
+                    Text(
+                        "Betriebssystem-Rechte & App-Wechsel-Sperre",
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold,
+                        color = CobaltPrimary
+                    )
+                    Spacer(Modifier.height(4.dp))
+                    Text(
+                        "Damit \$koolZZ HS im Schulmodus wie ein geschlossenes Tablet-Betriebssystem arbeitet und fremde Apps blockiert:",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Spacer(Modifier.height(10.dp))
+
+                    val itemsList = listOf(
+                        Triple(
+                            "Standard-Startbildschirm (OS-Launcher)",
+                            osRights.isDefaultHomeLauncher,
+                            { com.example.kiosk.KioskSystemRightsHelper.requestDefaultHomeRoleOrSettings(context) }
+                        ),
+                        Triple(
+                            "App-Wechsel-Sperre (Bedienungshilfe)",
+                            osRights.isAccessibilityGuardActive,
+                            { com.example.kiosk.KioskSystemRightsHelper.openAccessibilitySettings(context) }
+                        ),
+                        Triple(
+                            "Statusleisten-Overlay (Über Apps einblenden)",
+                            osRights.canDrawOverlays,
+                            { com.example.kiosk.KioskSystemRightsHelper.openOverlaySettings(context) }
+                        ),
+                        Triple(
+                            "Systemeinstellungen schreiben",
+                            osRights.canWriteSettings,
+                            { com.example.kiosk.KioskSystemRightsHelper.openWriteSettings(context) }
+                        )
+                    )
+
+                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        itemsList.forEachIndexed { idx, (label, active, onConfigure) ->
+                            Surface(
+                                shape = RoundedCornerShape(12.dp),
+                                color = Color.White,
+                                border = BorderStroke(1.2.dp, LightOutlineVariant.copy(alpha = 0.65f)),
+                                modifier = Modifier.fillMaxWidth().shadow(4.dp, RoundedCornerShape(12.dp), ambientColor = CobaltContainer, spotColor = SlateBevelShadow)
+                            ) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 10.dp),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Column(modifier = Modifier.weight(1f).padding(end = 8.dp)) {
+                                        Text(label, style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.SemiBold)
+                                        Text(
+                                            if (active) "Status: Aktiv" else "Status: Offen – jetzt erlauben",
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = if (active) LocalSkoolzzColors.current.success else OverdueRed
+                                        )
+                                    }
+                                    Skoolzz3DSecondaryButton(
+                                        onClick = onConfigure,
+                                        borderColor = if (active) TurquoiseNeon.copy(alpha = 0.6f) else CobaltContainer,
+                                        modifier = Modifier.testTag("os_kiosk_right_btn_$idx")
+                                    ) {
+                                        Text(if (active) "Prüfen" else "Einrichten", fontWeight = FontWeight.SemiBold)
+                                    }
+                                }
+                            }
+                        }
                     }
                 }
             }
@@ -560,7 +730,7 @@ fun DeviceSyncScreen(
                                 }
                             }
 
-                            OutlinedTextField(
+                            Skoolzz3DTextField(
                                 value = scannedRawCode,
                                 onValueChange = { raw ->
                                     scannedRawCode = raw
@@ -577,21 +747,21 @@ fun DeviceSyncScreen(
                                         }
                                     }
                                 },
-                                label = { Text("Erkannter QR oder ID (z. B. SKZ-W-1234)") },
+                                label = "Erkannter QR oder ID (z. B. SKZ-W-1234)",
                                 singleLine = true,
                                 modifier = Modifier.fillMaxWidth()
                             )
-                            OutlinedTextField(
+                            Skoolzz3DTextField(
                                 value = name,
                                 onValueChange = { name = it },
-                                label = { Text("Gerätename") },
+                                label = "Gerätename",
                                 singleLine = true,
                                 modifier = Modifier.fillMaxWidth()
                             )
-                            OutlinedTextField(
+                            Skoolzz3DTextField(
                                 value = pin,
                                 onValueChange = { pin = it.filter(Char::isDigit).take(4) },
-                                label = { Text("App-PIN (falls aktiviert)") },
+                                label = "App-PIN (falls aktiviert)",
                                 visualTransformation = PasswordVisualTransformation(),
                                 singleLine = true,
                                 modifier = Modifier.fillMaxWidth()
@@ -634,42 +804,43 @@ fun DeviceSyncScreen(
                                 FilterChip(selected = type == k, onClick = { type = k }, label = { Text(lbl) })
                             }
                         }
-                        OutlinedTextField(value = name, onValueChange = { name = it }, label = { Text("Gerätename") }, placeholder = { Text("z. B. Mein Smartphone") }, singleLine = true)
-                        OutlinedTextField(
+                        Skoolzz3DTextField(value = name, onValueChange = { name = it }, label = "Gerätename", placeholder = "z. B. Mein Smartphone", singleLine = true, modifier = Modifier.fillMaxWidth())
+                        Skoolzz3DTextField(
                             value = pin,
                             onValueChange = { pin = it.filter(Char::isDigit).take(4) },
-                            label = { Text("PIN-Bestätigung (falls PIN aktiv)") },
+                            label = "PIN-Bestätigung (falls PIN aktiv)",
                             visualTransformation = PasswordVisualTransformation(),
-                            singleLine = true
+                            singleLine = true,
+                            modifier = Modifier.fillMaxWidth()
                         )
                     }
                 }
             },
             confirmButton = {
                 if (confirmedAckCode != null) {
-                    Button(onClick = { showPairDialog = false }) { Text("Fertig") }
+                    Skoolzz3DPrimaryButton(onClick = { showPairDialog = false }) { Text("Fertig", color = Color.White) }
                 } else if (pairTab == 0) {
                     val targetId = detectedDeviceId.ifBlank {
                         SkoolzzContracts.parsePairQrPayload(scannedRawCode)?.deviceCode.orEmpty()
                     }
-                    Button(
+                    Skoolzz3DPrimaryButton(
                         enabled = targetId.isNotBlank() && name.isNotBlank(),
                         onClick = {
                             onPairDevice(name.trim(), type, pin)
                             detectedDeviceId = targetId
                             confirmedAckCode = SkoolzzContracts.computePairingAckCode(targetId)
                         }
-                    ) { Text("Verbinden & Code erzeugen") }
+                    ) { Text("Verbinden & Code erzeugen", color = Color.White) }
                 } else {
-                    Button(enabled = remainingTokenSec > 0L && name.isNotBlank(), onClick = {
+                    Skoolzz3DPrimaryButton(enabled = remainingTokenSec > 0L && name.isNotBlank(), onClick = {
                         onPairDevice(name.trim(), type, pin)
                         showPairDialog = false
-                    }) { Text("Koppeln bestätigen") }
+                    }) { Text("Koppeln bestätigen", color = Color.White) }
                 }
             },
             dismissButton = {
                 if (confirmedAckCode == null) {
-                    TextButton(onClick = { showPairDialog = false }) { Text("Abbrechen") }
+                    Skoolzz3DSecondaryButton(onClick = { showPairDialog = false }) { Text("Abbrechen") }
                 }
             }
         )
@@ -681,14 +852,14 @@ fun DeviceSyncScreen(
         AlertDialog(
             onDismissRequest = { renameTarget = null },
             title = { Text("Gerät umbenennen") },
-            text = { OutlinedTextField(value = updatedName, onValueChange = { updatedName = it }, singleLine = true) },
+            text = { Skoolzz3DTextField(value = updatedName, onValueChange = { updatedName = it }, singleLine = true, modifier = Modifier.fillMaxWidth()) },
             confirmButton = {
-                Button(onClick = {
+                Skoolzz3DPrimaryButton(onClick = {
                     onRenameDevice(dev, updatedName)
                     renameTarget = null
-                }) { Text("Speichern") }
+                }) { Text("Speichern", color = Color.White) }
             },
-            dismissButton = { TextButton(onClick = { renameTarget = null }) { Text("Abbrechen") } }
+            dismissButton = { Skoolzz3DSecondaryButton(onClick = { renameTarget = null }) { Text("Abbrechen") } }
         )
     }
 
@@ -701,18 +872,18 @@ fun DeviceSyncScreen(
             title = { Text("Neuer Uhr-Spicker (Wear OS)") },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    OutlinedTextField(value = title, onValueChange = { title = it }, label = { Text("Titel") }, singleLine = true)
-                    OutlinedTextField(value = ce, onValueChange = { ce = it }, label = { Text("CE (optional)") }, singleLine = true)
-                    OutlinedTextField(value = points, onValueChange = { points = it }, label = { Text("Kurze Stichpunkte") }, minLines = 2)
+                    Skoolzz3DTextField(value = title, onValueChange = { title = it }, label = "Titel", singleLine = true, modifier = Modifier.fillMaxWidth())
+                    Skoolzz3DTextField(value = ce, onValueChange = { ce = it }, label = "CE (optional)", singleLine = true, modifier = Modifier.fillMaxWidth())
+                    Skoolzz3DTextField(value = points, onValueChange = { points = it }, label = "Kurze Stichpunkte", singleLine = false, minLines = 2, modifier = Modifier.fillMaxWidth())
                 }
             },
             confirmButton = {
-                Button(enabled = title.isNotBlank(), onClick = {
+                Skoolzz3DPrimaryButton(enabled = title.isNotBlank(), onClick = {
                     onAddCheatSheet(title, ce.trim().ifBlank { "Ohne CE" }, points)
                     showAddSpickerDialog = false
-                }) { Text("Für Uhr speichern") }
+                }) { Text("Für Uhr speichern", color = Color.White) }
             },
-            dismissButton = { TextButton(onClick = { showAddSpickerDialog = false }) { Text("Abbrechen") } }
+            dismissButton = { Skoolzz3DSecondaryButton(onClick = { showAddSpickerDialog = false }) { Text("Abbrechen") } }
         )
     }
 
@@ -724,34 +895,237 @@ fun DeviceSyncScreen(
             subtitle = "$activeDeviceCount/${SkoolzzContracts.MAX_PAIRED_ENDPOINTS} Endpunkte • Letzter Sync: ${status.lastSyncLabel}",
             onOpenMenu = onOpenMenu,
             onBack = onBack,
+            eyebrowColor = TurquoiseNeon,
             trailingAction = {
-                IconButton(onClick = { showPairDialog = true }) {
-                    Icon(Icons.Default.Add, contentDescription = "Gerät koppeln", tint = TurquoiseNeon)
+                Skoolzz3DPrimaryButton(
+                    onClick = { showPairDialog = true },
+                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp)
+                ) {
+                    Icon(Icons.Default.Add, contentDescription = "Gerät koppeln", tint = Color.White, modifier = Modifier.size(16.dp))
+                    Spacer(Modifier.width(4.dp))
+                    Text("Koppeln", color = Color.White, fontWeight = FontWeight.SemiBold)
                 }
             }
         )
 
         LazyColumn(
             modifier = Modifier.fillMaxSize().padding(horizontal = 14.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+            verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
             item {
-                NeonGlassCard {
-                    Text("Synchronisierungsstatus", style = MaterialTheme.typography.labelMedium, color = TurquoiseNeon)
-                    Spacer(Modifier.height(4.dp))
-                    Text(
-                        text = when {
-                            !status.isOnline -> "Offline (Warteschlange pausiert)"
-                            status.isSyncing -> "Synchronisierung läuft…"
-                            else -> "Aktiv • Letzte Synchronisierung: ${status.lastSyncLabel}"
-                        },
-                        style = MaterialTheme.typography.titleMedium
-                    )
+                Skoolzz3DUnderglowCard(glowColor = CobaltContainer) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Skoolzz3DIconBadgeTile(
+                            icon = Icons.Default.CloudDone,
+                            iconTint = TurquoiseNeon,
+                            glowColor = TurquoiseGlow,
+                            size = 40.dp,
+                            cornerRadius = 11.dp,
+                            iconSize = 20.dp
+                        )
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text("Synchronisierungsstatus", style = MaterialTheme.typography.labelMedium, color = TurquoiseNeon, fontWeight = FontWeight.Bold)
+                            Text(
+                                text = when {
+                                    !status.isOnline -> "Offline (Warteschlange pausiert)"
+                                    status.isSyncing -> "Synchronisierung läuft…"
+                                    else -> "Aktiv • Letzte Synchronisierung: ${status.lastSyncLabel}"
+                                },
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
+                    }
+                    Spacer(Modifier.height(6.dp))
                     Text(
                         text = "Große Dateien nur über WLAN (keine mobilen Daten; Warnung > 100 MB). Tägliches Cloud-Backup (7 Tage Aufbewahrung).",
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
+                }
+            }
+
+            item {
+                val context = LocalContext.current
+                val syncScope = rememberCoroutineScope()
+                var watchHostInput by remember { mutableStateOf("") }
+                var discoveredTargets by remember { mutableStateOf<List<com.example.sync.DiscoveredWatchTarget>>(emptyList()) }
+                var isSearchingWatch by remember { mutableStateOf(false) }
+                var isInstallingWatch by remember { mutableStateOf(false) }
+                var watchInstallLog by remember { mutableStateOf<String?>(null) }
+                var showHttpFallback by remember { mutableStateOf(false) }
+                var httpApkUrl by remember { mutableStateOf<String?>(null) }
+                val hasBundledApk = remember(context) { com.example.sync.WatchApkInstaller.hasBundledWatchApk(context) }
+
+                Skoolzz3DUnderglowCard(glowColor = TurquoiseGlow) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Skoolzz3DIconBadgeTile(
+                            icon = Icons.Default.Watch,
+                            iconTint = TurquoiseNeon,
+                            glowColor = TurquoiseGlow,
+                            size = 42.dp,
+                            cornerRadius = 12.dp,
+                            iconSize = 22.dp
+                        )
+                        Text(
+                            "Smartwatch-App automatisch vom Tablet installieren",
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold,
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
+                    Spacer(Modifier.height(6.dp))
+                    Text(
+                        "Ohne Datei-Explorer auf der Uhr: Tablet sendet die Uhr-APK direkt per WLAN-Debugging (ADB TCP Port 5555) an deine Smartwatch und startet \$koolZZ HS automatisch.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    if (!hasBundledApk) {
+                        Spacer(Modifier.height(4.dp))
+                        Text(
+                            "Hinweis: Die gebündelte Uhr-APK wird über das Verteilungs-Build ('exportWebsiteApks') automatisch eingebettet.",
+                            style = MaterialTheme.typography.labelSmall,
+                            color = OverdueRed
+                        )
+                    }
+                    Spacer(Modifier.height(8.dp))
+                    Text(
+                        "Auf der Uhr einmal aktivieren: Einstellungen → Entwickleroptionen → ADB-Debugging & Debugging über WLAN.",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = CobaltPrimary
+                    )
+                    Spacer(Modifier.height(8.dp))
+                    Skoolzz3DTextField(
+                        value = watchHostInput,
+                        onValueChange = { watchHostInput = it },
+                        label = "Uhr IP:Port (z. B. 192.168.178.42:5555)",
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth().testTag("watch_ip_input")
+                    )
+                    if (discoveredTargets.isNotEmpty()) {
+                        Spacer(Modifier.height(6.dp))
+                        FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                            discoveredTargets.forEach { target ->
+                                FilterChip(
+                                    selected = watchHostInput == "${target.host}:${target.port}",
+                                    onClick = { watchHostInput = "${target.host}:${target.port}" },
+                                    label = { Text("${target.name} (${target.host}:${target.port})") }
+                                )
+                            }
+                        }
+                    }
+                    Spacer(Modifier.height(10.dp))
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Skoolzz3DSecondaryButton(
+                            enabled = !isSearchingWatch && !isInstallingWatch,
+                            onClick = {
+                                isSearchingWatch = true
+                                watchInstallLog = "Suche Smartwatch im WLAN (NSD & Port 5555)…"
+                                syncScope.launch {
+                                    val found = com.example.sync.WatchApkInstaller.discoverWatchAdbTargets(context)
+                                    discoveredTargets = found
+                                    if (found.isNotEmpty() && watchHostInput.isBlank()) {
+                                        watchHostInput = "${found.first().host}:${found.first().port}"
+                                    }
+                                    watchInstallLog = if (found.isEmpty()) {
+                                        "Keine Uhr auf Port 5555 automatisch gefunden – IP-Adresse der Uhr oben manuell eintragen."
+                                    } else {
+                                        "${found.size} mögliche Smartwatch-Adresse(n) gefunden."
+                                    }
+                                    isSearchingWatch = false
+                                }
+                            },
+                            modifier = Modifier.testTag("watch_discover_button")
+                        ) {
+                            Text(if (isSearchingWatch) "Suche läuft…" else "Uhr im WLAN suchen", fontWeight = FontWeight.SemiBold)
+                        }
+
+                        Skoolzz3DPrimaryButton(
+                            enabled = !isInstallingWatch && hasBundledApk,
+                            onClick = {
+                                val parts = watchHostInput.trim().split(":")
+                                val host = parts.getOrNull(0).orEmpty()
+                                val port = parts.getOrNull(1)?.toIntOrNull() ?: 5555
+                                isInstallingWatch = true
+                                watchInstallLog = "Starte Direkt-Installation auf $host:$port…"
+                                syncScope.launch {
+                                    val res = com.example.sync.WatchApkInstaller.installWatchApkOverWifiAdb(
+                                        context = context,
+                                        host = host,
+                                        port = port,
+                                        onProgress = { msg -> watchInstallLog = msg }
+                                    )
+                                    watchInstallLog = res.getOrElse { "Fehler: ${it.message}" }
+                                    isInstallingWatch = false
+                                }
+                            },
+                            modifier = Modifier.testTag("watch_auto_install_button")
+                        ) {
+                            Text(if (isInstallingWatch) "Installiere…" else "Automatisch auf Uhr installieren", color = Color.White, fontWeight = FontWeight.SemiBold)
+                        }
+
+                        Skoolzz3DSecondaryButton(
+                            onClick = {
+                                showHttpFallback = !showHttpFallback
+                                if (showHttpFallback) {
+                                    val urlRes = com.example.sync.WatchApkInstaller.startLocalApkHttpServer(context)
+                                    httpApkUrl = urlRes.getOrNull()
+                                    if (urlRes.isFailure) {
+                                        watchInstallLog = "HTTP-Server: ${urlRes.exceptionOrNull()?.message}"
+                                    }
+                                } else {
+                                    com.example.sync.WatchApkInstaller.stopLocalApkHttpServer()
+                                    httpApkUrl = null
+                                }
+                            }
+                        ) {
+                            Text(if (showHttpFallback) "WLAN-Link schließen" else "WLAN-Download-Link / QR", fontWeight = FontWeight.SemiBold)
+                        }
+                    }
+
+                    if (!watchInstallLog.isNullOrBlank()) {
+                        Spacer(Modifier.height(6.dp))
+                        Text(
+                            text = watchInstallLog!!,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = TurquoiseNeon
+                        )
+                    }
+
+                    if (showHttpFallback && !httpApkUrl.isNullOrBlank()) {
+                        Spacer(Modifier.height(8.dp))
+                        val qr = remember(httpApkUrl) { QrMatrixHelper.encodeQrVersion3(httpApkUrl!!) }
+                        Surface(
+                            shape = RoundedCornerShape(14.dp),
+                            color = MaterialTheme.colorScheme.surfaceVariant,
+                            border = BorderStroke(1.dp, TurquoiseNeon.copy(alpha = 0.5f))
+                        ) {
+                            Row(modifier = Modifier.padding(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                                Surface(color = Color.White, shape = RoundedCornerShape(6.dp)) {
+                                    Canvas(modifier = Modifier.size(84.dp).padding(4.dp)) {
+                                        val dim = qr.size
+                                        val cell = size.width / dim
+                                        for (r in 0 until dim) {
+                                            for (c in 0 until dim) {
+                                                if (qr[r][c]) {
+                                                    drawRect(
+                                                        color = Color(0xFF0F2933),
+                                                        topLeft = Offset(c * cell, r * cell),
+                                                        size = androidx.compose.ui.geometry.Size(cell, cell)
+                                                    )
+                                                }
+                                            }
+                                        }
+                                    }
+                                }
+                                Spacer(Modifier.width(10.dp))
+                                Text(
+                                    "Uhr-Browser-Download:\n$httpApkUrl\nEinfach auf der Smartwatch aufrufen oder scannen.",
+                                    style = MaterialTheme.typography.labelSmall
+                                )
+                            }
+                        }
+                    }
                 }
             }
 
@@ -838,10 +1212,10 @@ fun DeviceSyncScreen(
 
             if (openConflicts.isNotEmpty()) {
                 item {
-                    Text("Offene Versionskonflikte (beide Versionen bleiben bis Auswahl erhalten)", style = MaterialTheme.typography.labelMedium, color = PinkAccent)
+                    Text("Offene Versionskonflikte (beide Versionen bleiben bis Auswahl erhalten)", style = MaterialTheme.typography.labelMedium, color = PinkAccent, fontWeight = FontWeight.Bold)
                 }
                 items(openConflicts, key = { it.id }) { conflict ->
-                    NeonGlassCard(accentColor = PinkAccent) {
+                    Skoolzz3DUnderglowCard(glowColor = PinkAccent) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Icon(Icons.Default.SyncProblem, contentDescription = null, tint = PinkAccent)
                             Spacer(Modifier.width(8.dp))
@@ -850,19 +1224,19 @@ fun DeviceSyncScreen(
                         Spacer(Modifier.height(6.dp))
                         Text("Lokal: ${conflict.localContent.take(100)}", style = MaterialTheme.typography.bodyMedium)
                         Text("Remote: ${conflict.remoteContent.take(100)}", style = MaterialTheme.typography.bodyMedium, color = TurquoiseNeon)
-                        Spacer(Modifier.height(8.dp))
-                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                            OutlinedButton(onClick = { onResolveConflictLocal(conflict) }) { Text("Lokal") }
-                            OutlinedButton(onClick = { onResolveConflictRemote(conflict) }) { Text("Remote") }
-                            Button(onClick = { onResolveConflictMerge(conflict) }) { Text("Beide") }
+                        Spacer(Modifier.height(10.dp))
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Skoolzz3DSecondaryButton(onClick = { onResolveConflictLocal(conflict) }) { Text("Lokal") }
+                            Skoolzz3DSecondaryButton(onClick = { onResolveConflictRemote(conflict) }) { Text("Remote") }
+                            Skoolzz3DPrimaryButton(onClick = { onResolveConflictMerge(conflict) }) { Text("Beide", color = Color.White) }
                         }
                     }
                 }
             }
 
             item {
-                NeonGlassCard {
-                    Text("Supabase-Backend (Auth, Sync & Edge AI)", style = MaterialTheme.typography.labelMedium, color = TurquoiseNeon)
+                Skoolzz3DUnderglowCard(glowColor = CobaltContainer) {
+                    Text("Supabase-Backend (Auth, Sync & Edge AI)", style = MaterialTheme.typography.labelMedium, color = CobaltPrimary, fontWeight = FontWeight.Bold)
                     Spacer(Modifier.height(4.dp))
                     val authLabel = when {
                         settings.supabaseAccessToken.isNotBlank() -> "Supabase Auth aktiv (Sitzungstoken gespeichert)"
@@ -870,36 +1244,36 @@ fun DeviceSyncScreen(
                         else -> "Noch nicht verbunden (reiner Offline-Betrieb)"
                     }
                     Text(authLabel, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    Spacer(Modifier.height(6.dp))
-                    OutlinedTextField(
+                    Spacer(Modifier.height(8.dp))
+                    Skoolzz3DTextField(
                         value = supabaseUrlInput,
                         onValueChange = { supabaseUrlInput = it },
-                        label = { Text("Supabase Projekt-URL (z. B. https://xyz.supabase.co)") },
-                        singleLine = true,
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                    Spacer(Modifier.height(6.dp))
-                    OutlinedTextField(
-                        value = supabaseKeyInput,
-                        onValueChange = { supabaseKeyInput = it },
-                        label = { Text("Supabase Anon Key") },
-                        visualTransformation = PasswordVisualTransformation(),
+                        label = "Supabase Projekt-URL (z. B. https://xyz.supabase.co)",
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth()
                     )
                     Spacer(Modifier.height(8.dp))
+                    Skoolzz3DTextField(
+                        value = supabaseKeyInput,
+                        onValueChange = { supabaseKeyInput = it },
+                        label = "Supabase Anon Key",
+                        visualTransformation = PasswordVisualTransformation(),
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    Spacer(Modifier.height(10.dp))
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-                        Button(
+                        Skoolzz3DPrimaryButton(
                             onClick = { onUpdateSupabaseConfig(supabaseUrlInput, supabaseKeyInput) },
                             modifier = Modifier.weight(1f).testTag("supabase_save_button")
                         ) {
-                            Text("Speichern")
+                            Text("Speichern", color = Color.White, fontWeight = FontWeight.SemiBold)
                         }
-                        OutlinedButton(
+                        Skoolzz3DSecondaryButton(
                             onClick = { onTestSupabaseConnection(supabaseUrlInput, supabaseKeyInput) },
                             modifier = Modifier.weight(1f).testTag("supabase_test_button")
                         ) {
-                            Text("Verbindung prüfen")
+                            Text("Verbindung prüfen", fontWeight = FontWeight.SemiBold)
                         }
                     }
                     if (!supabaseTestStatus.isNullOrBlank()) {
@@ -907,7 +1281,8 @@ fun DeviceSyncScreen(
                         Text(
                             text = supabaseTestStatus,
                             style = MaterialTheme.typography.labelSmall,
-                            color = TurquoiseNeon
+                            color = TurquoiseNeon,
+                            fontWeight = FontWeight.SemiBold
                         )
                     }
                 }
@@ -1062,10 +1437,10 @@ fun SettingsPrivacyScreen(
                 NeonGlassCard {
                     Text("Konto & Vierstellige App-PIN", style = MaterialTheme.typography.labelMedium, color = VioletAccent)
                     Spacer(Modifier.height(8.dp))
-                    OutlinedTextField(value = emailInput, onValueChange = { emailInput = it }, label = { Text("E-Mail-Adresse (PFA 26.27b)") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-                    Spacer(Modifier.height(6.dp))
-                    OutlinedTextField(value = nameInput, onValueChange = { nameInput = it }, label = { Text("Anzeigename") }, singleLine = true, modifier = Modifier.fillMaxWidth())
-                    Spacer(Modifier.height(6.dp))
+                    Skoolzz3DTextField(value = emailInput, onValueChange = { emailInput = it }, label = "E-Mail-Adresse (PFA 26.27b)", singleLine = true, modifier = Modifier.fillMaxWidth())
+                    Spacer(Modifier.height(8.dp))
+                    Skoolzz3DTextField(value = nameInput, onValueChange = { nameInput = it }, label = "Anzeigename", singleLine = true, modifier = Modifier.fillMaxWidth())
+                    Spacer(Modifier.height(8.dp))
                     if (!settings.isAvatarLocked) {
                         Text("Profilbild fest wählen (später nicht änderbar):", style = MaterialTheme.typography.labelSmall)
                         Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -1076,8 +1451,9 @@ fun SettingsPrivacyScreen(
                     } else {
                         Text("Profilbild ist dauerhaft festgelegt.", style = MaterialTheme.typography.labelSmall, color = TurquoiseNeon)
                     }
-                    Button(onClick = { onUpdateProfile(emailInput, nameInput, avatarIdx, true) }) {
-                        Text("Profil bestätigen & speichern")
+                    Spacer(Modifier.height(8.dp))
+                    Skoolzz3DPrimaryButton(onClick = { onUpdateProfile(emailInput, nameInput, avatarIdx, true) }) {
+                        Text("Profil bestätigen & speichern", color = Color.White, fontWeight = FontWeight.SemiBold)
                     }
 
                     Spacer(Modifier.height(10.dp))
@@ -1090,49 +1466,75 @@ fun SettingsPrivacyScreen(
                         Switch(checked = settings.isPinLockEnabled, onCheckedChange = { onUpdatePin(it, null) })
                     }
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                        OutlinedTextField(
+                        Skoolzz3DTextField(
                             value = newPinInput,
                             onValueChange = { newPinInput = it.filter(Char::isDigit).take(4) },
-                            label = { Text("Neue 4-stellige PIN") },
+                            label = "Neue 4-stellige PIN",
                             visualTransformation = PasswordVisualTransformation(),
                             singleLine = true,
                             modifier = Modifier.weight(1f)
                         )
-                        Button(
+                        Skoolzz3DPrimaryButton(
                             enabled = newPinInput.length == 4,
                             onClick = {
                                 onUpdatePin(settings.isPinLockEnabled, newPinInput)
                                 newPinInput = ""
                             }
-                        ) { Text("Setzen") }
+                        ) { Text("Setzen", color = Color.White, fontWeight = FontWeight.SemiBold) }
                     }
                     Spacer(Modifier.height(8.dp))
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                        OutlinedTextField(
+                        Skoolzz3DTextField(
                             value = passwordInput,
                             onValueChange = { passwordInput = it },
-                            label = { Text("Kontopasswort (min. 6 Zeichen)") },
+                            label = "Kontopasswort (min. 6 Zeichen)",
                             visualTransformation = PasswordVisualTransformation(),
                             singleLine = true,
                             modifier = Modifier.weight(1f)
                         )
-                        Button(
+                        Skoolzz3DPrimaryButton(
                             enabled = passwordInput.length >= 6,
                             onClick = {
                                 onUpdateAccountPassword(passwordInput)
                                 passwordInput = ""
                             }
-                        ) { Text("Sichern") }
+                        ) { Text("Sichern", color = Color.White, fontWeight = FontWeight.SemiBold) }
                     }
                 }
             }
 
             item {
+                val context = LocalContext.current
                 val docsCount = materials.count { it.category == MaterialCategory.COLLEGEBLOCK.name || it.category == MaterialCategory.ARBEITSBLATT.name }
                 val pdfCount = materials.count { it.category == MaterialCategory.PDF.name }
                 val scanCount = materials.count { it.category == MaterialCategory.SCAN.name }
-                NeonGlassCard {
-                    Text("Speicherübersicht & Hardware-Verschlüsselung", style = MaterialTheme.typography.labelMedium, color = TurquoiseNeon)
+                var updateStatusMsg by remember { mutableStateOf<String?>(null) }
+                val apkPickerLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+                    if (uri == null) return@rememberLauncherForActivityResult
+                    val copyRes = runCatching {
+                        val updatesDir = java.io.File(context.filesDir, "updates").apply { mkdirs() }
+                        val targetFile = java.io.File(updatesDir, "skoolzz_update.apk")
+                        context.contentResolver.openInputStream(uri)?.use { input ->
+                            targetFile.outputStream().use { output -> input.copyTo(output) }
+                        } ?: error("Konnte ausgewählte Datei nicht lesen.")
+                        targetFile
+                    }
+                    copyRes.fold(
+                        onSuccess = { file ->
+                            val installRes = com.example.kiosk.KioskSystemRightsHelper.installLocalApkFile(context, file)
+                            updateStatusMsg = installRes.fold(
+                                onSuccess = { "Update-Installationsdialog geöffnet – einfach auf 'Aktualisieren' tippen." },
+                                onFailure = { it.message ?: "Installation fehlgeschlagen." }
+                            )
+                        },
+                        onFailure = { err ->
+                            updateStatusMsg = err.message ?: "Fehler beim Lesen der Update-APK."
+                        }
+                    )
+                }
+
+                Skoolzz3DUnderglowCard(glowColor = TurquoiseGlow) {
+                    Text("Speicherübersicht & Hardware-Verschlüsselung", style = MaterialTheme.typography.labelMedium, color = TurquoiseNeon, fontWeight = FontWeight.Bold)
                     Spacer(Modifier.height(4.dp))
                     Text("Dokumente: $docsCount • PDFs: $pdfCount • Scans/Bilder: $scanCount • Fachbuch: Offline-Index • Sonstiges: Cache", style = MaterialTheme.typography.bodyMedium)
                     Spacer(Modifier.height(6.dp))
@@ -1142,15 +1544,50 @@ fun SettingsPrivacyScreen(
                         if (isReauth30DaysDue) "30-Tage-Bestätigung fällig – bitte Sitzung erneuern." else "Sitzung gültig (30-Tage-Prüfung & 90-Tage-Inaktivitätsschutz aktiv).",
                         style = MaterialTheme.typography.labelSmall
                     )
-                    Spacer(Modifier.height(8.dp))
+                    Spacer(Modifier.height(10.dp))
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        OutlinedButton(onClick = onSignOutSession) { Text("Sitzung abmelden") }
-                        OutlinedButton(
+                        Skoolzz3DSecondaryButton(onClick = onSignOutSession) { Text("Sitzung abmelden") }
+                        Skoolzz3DSecondaryButton(
                             onClick = { showResetZeroDialog = true },
-                            border = BorderStroke(1.dp, OverdueRed)
+                            borderColor = OverdueRed,
+                            glowColor = OverdueRed
                         ) {
-                            Text("Alles auf 0 zurücksetzen", color = OverdueRed)
+                            Text("Alles auf 0 zurücksetzen", color = OverdueRed, fontWeight = FontWeight.SemiBold)
                         }
+                    }
+                }
+
+                Spacer(Modifier.height(12.dp))
+
+                Skoolzz3DUnderglowCard(glowColor = CobaltContainer) {
+                    Text("App-Update (.apk) direkt installieren", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                    Spacer(Modifier.height(4.dp))
+                    Text(
+                        "Alle neuen Versionen (v2.0) behalten deine Daten beim Drüberinstallieren. Wähle eine heruntergeladene .apk Update-Datei aus – sie startet direkt die Aktualisierung.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    Spacer(Modifier.height(10.dp))
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Skoolzz3DPrimaryButton(
+                            onClick = {
+                                apkPickerLauncher.launch(arrayOf("application/vnd.android.package-archive", "application/octet-stream", "*/*"))
+                            },
+                            modifier = Modifier.testTag("install_apk_update_button")
+                        ) {
+                            Text("Update-APK (.apk) auswählen & installieren", color = Color.White, fontWeight = FontWeight.SemiBold)
+                        }
+                        if (!com.example.kiosk.KioskSystemRightsHelper.canRequestPackageInstalls(context)) {
+                            Skoolzz3DSecondaryButton(onClick = {
+                                com.example.kiosk.KioskSystemRightsHelper.openUnknownAppSourcesSettings(context)
+                            }) {
+                                Text("Installationsrecht erlauben", fontWeight = FontWeight.SemiBold)
+                            }
+                        }
+                    }
+                    if (!updateStatusMsg.isNullOrBlank()) {
+                        Spacer(Modifier.height(6.dp))
+                        Text(updateStatusMsg!!, style = MaterialTheme.typography.labelSmall, color = TurquoiseNeon, fontWeight = FontWeight.SemiBold)
                     }
                 }
             }
@@ -1236,11 +1673,17 @@ fun PinLockOverlay(
         color = MaterialTheme.colorScheme.background.copy(alpha = 0.98f)
     ) {
         Box(modifier = Modifier.fillMaxSize().padding(24.dp), contentAlignment = Alignment.Center) {
-            NeonGlassCard(modifier = Modifier.fillMaxWidth()) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Icon(Icons.Default.Security, contentDescription = null, tint = TurquoiseNeon)
-                    Spacer(Modifier.width(8.dp))
-                    Text("\$koolZZ HS • PIN-Schutz", style = MaterialTheme.typography.titleLarge, color = TurquoiseNeon)
+            Skoolzz3DUnderglowCard(modifier = Modifier.fillMaxWidth(), glowColor = CobaltContainer) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Skoolzz3DIconBadgeTile(
+                        icon = Icons.Default.Security,
+                        iconTint = CobaltPrimary,
+                        glowColor = CobaltContainer,
+                        size = 42.dp,
+                        cornerRadius = 12.dp,
+                        iconSize = 22.dp
+                    )
+                    Text("\$koolZZ HS • PIN-Schutz", style = MaterialTheme.typography.titleLarge, color = CobaltPrimary, fontWeight = FontWeight.Bold)
                 }
                 Spacer(Modifier.height(10.dp))
 
@@ -1251,23 +1694,23 @@ fun PinLockOverlay(
                         color = PinkAccent
                     )
                     Spacer(Modifier.height(8.dp))
-                    OutlinedButton(onClick = {
+                    Skoolzz3DSecondaryButton(onClick = {
                         val (_, msg) = onRequestSuperPuk()
                         pukInfoMsg = msg
                     }) {
-                        Text("Einmal-Super-PUK anfordern")
+                        Text("Einmal-Super-PUK anfordern", fontWeight = FontWeight.SemiBold)
                     }
                     if (pukInfoMsg != null) {
                         Spacer(Modifier.height(6.dp))
                         Text(pukInfoMsg!!, style = MaterialTheme.typography.labelSmall, color = TurquoiseNeon)
                     }
                     Spacer(Modifier.height(8.dp))
-                    OutlinedTextField(value = pukInput, onValueChange = { pukInput = it }, label = { Text("Super-PUK-Code") }, singleLine = true, modifier = Modifier.fillMaxWidth())
+                    Skoolzz3DTextField(value = pukInput, onValueChange = { pukInput = it }, label = "Super-PUK-Code", singleLine = true, modifier = Modifier.fillMaxWidth())
                     Spacer(Modifier.height(8.dp))
-                    OutlinedTextField(
+                    Skoolzz3DTextField(
                         value = newPinInput,
                         onValueChange = { newPinInput = it.filter(Char::isDigit).take(4) },
-                        label = { Text("Neue 4-stellige PIN") },
+                        label = "Neue 4-stellige PIN",
                         visualTransformation = PasswordVisualTransformation(),
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth()
@@ -1277,7 +1720,7 @@ fun PinLockOverlay(
                         Text(errorMsg!!, color = OverdueRed, style = MaterialTheme.typography.labelSmall)
                     }
                     Spacer(Modifier.height(10.dp))
-                    Button(
+                    Skoolzz3DPrimaryButton(
                         enabled = newPinInput.length == 4,
                         onClick = {
                             if (onRecoverSuperPuk(pukInput, newPinInput)) {
@@ -1287,17 +1730,17 @@ fun PinLockOverlay(
                                 errorMsg = "Super-PUK ungültig oder abgelaufen."
                             }
                         }
-                    ) { Text("PIN neu festlegen") }
+                    ) { Text("PIN neu festlegen", color = Color.White, fontWeight = FontWeight.SemiBold) }
                 } else {
                     Text(
                         if (cooldownRemainingSec > 0L) "Wartezeit nach Fehlversuch: ${cooldownRemainingSec}s" else "Bitte vierstellige App-PIN eingeben (Fehlversuche: ${settings.failedPinAttempts}/5).",
                         style = MaterialTheme.typography.bodyMedium
                     )
                     Spacer(Modifier.height(8.dp))
-                    OutlinedTextField(
+                    Skoolzz3DTextField(
                         value = pin,
                         onValueChange = { pin = it.filter(Char::isDigit).take(4) },
-                        label = { Text("App-PIN") },
+                        label = "App-PIN",
                         visualTransformation = PasswordVisualTransformation(),
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth()
@@ -1307,8 +1750,8 @@ fun PinLockOverlay(
                         Text(errorMsg!!, color = OverdueRed, style = MaterialTheme.typography.labelSmall)
                     }
                     Spacer(Modifier.height(10.dp))
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Button(
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Skoolzz3DPrimaryButton(
                             enabled = cooldownRemainingSec == 0L && pin.length == 4,
                             onClick = {
                                 if (!onSubmitPin(pin)) {
@@ -1316,11 +1759,11 @@ fun PinLockOverlay(
                                     pin = ""
                                 }
                             }
-                        ) { Text("Entsperren") }
-                        OutlinedButton(onClick = onTriggerBiometric) {
-                            Icon(Icons.Default.Fingerprint, contentDescription = "Biometrie", modifier = Modifier.size(16.dp))
+                        ) { Text("Entsperren", color = Color.White, fontWeight = FontWeight.SemiBold) }
+                        Skoolzz3DSecondaryButton(onClick = onTriggerBiometric) {
+                            Icon(Icons.Default.Fingerprint, contentDescription = "Biometrie", tint = CobaltPrimary, modifier = Modifier.size(16.dp))
                             Spacer(Modifier.width(4.dp))
-                            Text("Biometrie")
+                            Text("Biometrie", fontWeight = FontWeight.SemiBold)
                         }
                         TextButton(onClick = { showPukFlow = true }) { Text("Super-PUK") }
                     }
@@ -1345,12 +1788,13 @@ fun SessionReauthOverlay(
         color = MaterialTheme.colorScheme.background.copy(alpha = 0.98f)
     ) {
         Box(modifier = Modifier.fillMaxSize().padding(24.dp), contentAlignment = Alignment.Center) {
-            NeonGlassCard(modifier = Modifier.fillMaxWidth(), accentColor = PinkAccent) {
+            Skoolzz3DUnderglowCard(modifier = Modifier.fillMaxWidth(), glowColor = PinkAccent) {
                 Text(
                     if (isLoggedOut90Days) "Automatische Abmeldung nach 90 Tagen Inaktivität"
                     else "30-Tage-Sicherheitsbestätigung (${settings.email})",
                     style = MaterialTheme.typography.titleLarge,
-                    color = PinkAccent
+                    color = PinkAccent,
+                    fontWeight = FontWeight.Bold
                 )
                 Spacer(Modifier.height(8.dp))
                 Text(
@@ -1358,10 +1802,10 @@ fun SessionReauthOverlay(
                     style = MaterialTheme.typography.bodyMedium
                 )
                 Spacer(Modifier.height(10.dp))
-                OutlinedTextField(
+                Skoolzz3DTextField(
                     value = input,
                     onValueChange = { input = it },
-                    label = { Text("App-PIN oder Passwort") },
+                    label = "App-PIN oder Passwort",
                     visualTransformation = PasswordVisualTransformation(),
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
@@ -1372,12 +1816,12 @@ fun SessionReauthOverlay(
                 }
                 Spacer(Modifier.height(10.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Button(onClick = {
+                    Skoolzz3DPrimaryButton(onClick = {
                         if (!onReauthenticate(input)) {
                             err = "Anmeldedaten ungültig."
                         }
-                    }) { Text("Anmelden") }
-                    OutlinedButton(onClick = onBiometricReauth) { Text("Biometrie") }
+                    }) { Text("Anmelden", color = Color.White, fontWeight = FontWeight.SemiBold) }
+                    Skoolzz3DSecondaryButton(onClick = onBiometricReauth) { Text("Biometrie", fontWeight = FontWeight.SemiBold) }
                 }
             }
         }

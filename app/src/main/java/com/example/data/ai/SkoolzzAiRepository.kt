@@ -82,6 +82,12 @@ interface AiRepository {
         onChunk: (String) -> Unit
     ): AiOutcome<String>
 
+    suspend fun streamMultimodalAnalysis(
+        prompt: String,
+        images: List<Bitmap>,
+        onChunk: (String) -> Unit
+    ): AiOutcome<String> = streamTextAnalysis(prompt, onChunk)
+
     suspend fun analyzeImageDiagram(
         bitmap: Bitmap,
         contextTitle: String
@@ -97,7 +103,8 @@ interface AiRepository {
         participantNames: List<String>,
         totalMinutes: Int,
         themeName: String,
-        sourceContext: String
+        sourceContext: String,
+        attachmentImages: List<Bitmap> = emptyList()
     ): AiOutcome<GeneratedPresentation>
 }
 
@@ -125,6 +132,17 @@ class PlaceholderAiRepository : AiRepository {
                     "Pflegeprozess & Vitalzeichen | CE 01 • Pflegeprozess | R 204 | Fr. Weber | 08:00-09:30\n" +
                     "Hygieneplan & Desinfektion | CE 02 • Hygiene | R 108 | Hr. Klein | 09:50-11:20"
             }
+            clean.contains("Extrahiere alle Aufgaben", ignoreCase = true) -> {
+                "[Beispielantwort • Platzhalter]\n" +
+                    "Vitalzeichen-Protokoll vervollständigen | CE 01 | Blutdruck- und Pulswerte aus Fallbeispiel auswerten | 2\n" +
+                    "Händedesinfektion 5 Momente wiederholen | CE 02 | Einwirkzeit und Indikationen schriftlich notieren | 4"
+            }
+            clean.contains("strukturierte Unterrichtsnotizen", ignoreCase = true) -> {
+                "[Beispielantwort • Platzhalter]\n" +
+                    "• Kernaussage: Systematische Pflegebeobachtung & Dokumentation aller Vitalzeichen.\n" +
+                    "• Praxisregel: Normwerte abgleichen und Abweichungen sofort im Team melden.\n" +
+                    "• Kontrollfrage: Welche Sofortmaßnahmen sind bei veränderten Vitalparametern erforderlich?"
+            }
             clean.contains("Pflegefachbegriff", ignoreCase = true) -> {
                 val term = clean.substringAfter("'", "").substringBefore("'", "Pflegebegriff")
                 "[Beispielantwort • Platzhalter für „$term“]\n" +
@@ -146,6 +164,12 @@ class PlaceholderAiRepository : AiRepository {
         onChunk(response)
         return AiOutcome(value = response, isPlaceholder = true, notice = PLACEHOLDER_NOTICE)
     }
+
+    override suspend fun streamMultimodalAnalysis(
+        prompt: String,
+        images: List<Bitmap>,
+        onChunk: (String) -> Unit
+    ): AiOutcome<String> = streamTextAnalysis(prompt, onChunk)
 
     override suspend fun analyzeImageDiagram(
         bitmap: Bitmap,
@@ -182,7 +206,8 @@ class PlaceholderAiRepository : AiRepository {
         participantNames: List<String>,
         totalMinutes: Int,
         themeName: String,
-        sourceContext: String
+        sourceContext: String,
+        attachmentImages: List<Bitmap>
     ): AiOutcome<GeneratedPresentation> {
         val cleanTopic = sanitizePii(topic).ifBlank { "Pflegepraxis PFA 26.27b" }
         val members = participantNames.ifEmpty { listOf("Team PFA 26.27b") }
@@ -387,13 +412,23 @@ class SkoolzzAiRepository(
     override suspend fun streamTextAnalysis(
         prompt: String,
         onChunk: (String) -> Unit
+    ): AiOutcome<String> = streamMultimodalAnalysis(prompt, emptyList(), onChunk)
+
+    override suspend fun streamMultimodalAnalysis(
+        prompt: String,
+        images: List<Bitmap>,
+        onChunk: (String) -> Unit
     ): AiOutcome<String> {
         val cleanPrompt = sanitizePii(prompt)
+        val safeImages = images.take(4).map { scaleBitmapForAi(it) }
         val cfg = configProvider()
         if (cfg.isConfigured) {
             val body = JSONObject().apply {
                 put("action", "text_analysis")
                 put("prompt", cleanPrompt)
+                if (safeImages.isNotEmpty()) {
+                    put("imagesBase64", JSONArray(safeImages.map { bitmapToBase64Jpeg(it) }))
+                }
             }.toString()
             val edge = supabaseClient.invokeEdgeFunction(cfg, "skoolzz-ai", body)
             if (edge.success) {
@@ -407,13 +442,22 @@ class SkoolzzAiRepository(
         }
 
         if (!useFirebaseAi) {
-            return fallbackRepo.streamTextAnalysis(cleanPrompt, onChunk)
+            return fallbackRepo.streamMultimodalAnalysis(cleanPrompt, safeImages, onChunk)
         }
 
         val fullText = try {
             runWithFallback(primaryTextModel, fallbackTextModel) { model ->
                 val accumulated = StringBuilder()
-                model.generateContentStream(cleanPrompt).collect { chunk ->
+                val flow = if (safeImages.isEmpty()) {
+                    model.generateContentStream(cleanPrompt)
+                } else {
+                    val multimodalPrompt = content {
+                        safeImages.forEach { img -> image(img) }
+                        text(cleanPrompt)
+                    }
+                    model.generateContentStream(multimodalPrompt)
+                }
+                flow.collect { chunk ->
                     val delta = chunk.text
                     if (!delta.isNullOrEmpty()) {
                         accumulated.append(delta)
@@ -425,7 +469,7 @@ class SkoolzzAiRepository(
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            Log.e(TAG, "Gemini streamTextAnalysis failed", e)
+            Log.e(TAG, "Gemini streamMultimodalAnalysis failed", e)
             throw e
         }
         if (fullText.isBlank()) {
@@ -577,10 +621,12 @@ class SkoolzzAiRepository(
         participantNames: List<String>,
         totalMinutes: Int,
         themeName: String,
-        sourceContext: String
+        sourceContext: String,
+        attachmentImages: List<Bitmap>
     ): AiOutcome<GeneratedPresentation> {
         val cleanTopic = sanitizePii(topic)
         val cleanSources = sanitizePii(sourceContext)
+        val safeImages = attachmentImages.take(4).map { scaleBitmapForAi(it) }
         val members = participantNames.ifEmpty { listOf("Team PFA 26.27b") }
         val colors = listOf("#00E5CC", "#9D4EDD", "#FF4D8D", "#38BDF8")
 
@@ -593,6 +639,9 @@ class SkoolzzAiRepository(
                 put("totalMinutes", totalMinutes)
                 put("themeName", themeName)
                 put("sourceContext", cleanSources)
+                if (safeImages.isNotEmpty()) {
+                    put("imagesBase64", JSONArray(safeImages.map { bitmapToBase64Jpeg(it) }))
+                }
             }.toString()
             val edge = supabaseClient.invokeEdgeFunction(cfg, "skoolzz-ai", body)
             if (edge.success) {
@@ -633,7 +682,8 @@ class SkoolzzAiRepository(
                 participantNames = members,
                 totalMinutes = totalMinutes,
                 themeName = themeName,
-                sourceContext = cleanSources
+                sourceContext = cleanSources,
+                attachmentImages = safeImages
             )
         }
 
@@ -643,14 +693,23 @@ class SkoolzzAiRepository(
             Design-Vorlage: $themeName
             Gesamtdauer: $totalMinutes Minuten
             Gruppenmitglieder (fair auf die Folien verteilen): ${members.joinToString(", ")}
-            Verfügbarer Lernkontext:
+            Verfügbarer Lernkontext & angehängte Materialien:
             ${cleanSources.ifBlank { "Grundlagen der Pflegefachassistenz PFA 26.27b" }}
         """.trimIndent()
 
         val jsonString = try {
             runWithFallback(primaryPresentationModel, fallbackPresentationModel) { model ->
                 val buffer = StringBuilder()
-                model.generateContentStream(prompt).collect { chunk ->
+                val flow = if (safeImages.isEmpty()) {
+                    model.generateContentStream(prompt)
+                } else {
+                    val multimodalPrompt = content {
+                        safeImages.forEach { img -> image(img) }
+                        text(prompt)
+                    }
+                    model.generateContentStream(multimodalPrompt)
+                }
+                flow.collect { chunk ->
                     buffer.append(chunk.text.orEmpty())
                 }
                 buffer.toString()

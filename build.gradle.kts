@@ -40,10 +40,25 @@ abstract class ExportWebsiteApksTask : org.gradle.api.DefaultTask() {
   }
 }
 
+val copyWatchApkToAppAssets = tasks.register<org.gradle.api.tasks.Copy>("copyWatchApkToAppAssets") {
+  group = "distribution"
+  description = "Kopiert die kompakte Smartwatch-APK in app/src/main/assets für den automatischen Tablet-zu-Uhr-Installer."
+  dependsOn(":apps:smartwatch-app:assembleDist")
+  from(layout.projectDirectory.file("apps/smartwatch-app/build/outputs/apk/dist/smartwatch-app-dist.apk"))
+  into(layout.projectDirectory.dir("app/src/main/assets"))
+  rename { "skoolzz-hs-smartwatch-app.apk" }
+}
+
+project(":app").tasks.configureEach {
+  if (name == "mergeDistAssets" || name == "mergeReleaseAssets") {
+    dependsOn(copyWatchApkToAppAssets)
+  }
+}
+
 tasks.register<ExportWebsiteApksTask>("exportWebsiteApks") {
   group = "distribution"
   description = "Baut alle Android-Apps kompakt (R8/ARM) und kopiert installierbare APKs in web/downloads/."
-  dependsOn(":app:assembleDist", ":apps:scanner-app:assembleDist", ":apps:smartwatch-app:assembleDist")
+  dependsOn(copyWatchApkToAppAssets, ":app:assembleDist", ":apps:scanner-app:assembleDist", ":apps:smartwatch-app:assembleDist")
   appApk.set(layout.projectDirectory.file("app/build/outputs/apk/dist/app-dist.apk"))
   scannerApk.set(layout.projectDirectory.file("apps/scanner-app/build/outputs/apk/dist/scanner-app-dist.apk"))
   watchApk.set(layout.projectDirectory.file("apps/smartwatch-app/build/outputs/apk/dist/smartwatch-app-dist.apk"))

@@ -21,34 +21,36 @@ Implementierte Funktionen in `BootReceiver` (`BOOT_COMPLETED`, `LOCKED_BOOT_COMP
 
 ---
 
-## 3. Vollständiger Android-Kioskmodus & Systemgrenzen
+## 3. Vollständiger Android-Kioskmodus & Betriebssystem-Rechte
 
-| Systembereich | Implementiertes Verhalten (mit Device Owner) | Verhalten bei Standard-Installation (ohne MDM/ADB) |
+Über die neue Einrichtungs-Kachel **„Betriebssystem-Rechte & App-Wechsel-Sperre“** in `SchoolModeScreen` (`KioskSystemRightsHelper`) richtet der Nutzer mit einem Tipp echte Systemrechte direkt am Tablet ein:
+
+| Systembereich | Implementiertes Verhalten (OS-Rechte + Kiosk-Sperre) | Verhalten ohne OS-Rechte / Device Owner |
 |---|---|---|
-| Android-Startbildschirm / App-Übersicht | Durch `startLockTask()` + `setLockTaskPackages()` gesperrt | Android Screen Pinning (sofern vom Nutzer bestätigt) |
-| Android-Navigationsleiste & Statusleiste | Ausgeblendet über `FullscreenManager` (`WindowInsetsControllerCompat`) + `setStatusBarDisabled(true)` | Ausgeblendet über immersiven Vollbildmodus (`BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE`) |
-| Benachrichtigungsleiste & Schnelleinstellungen | Gesperrt über Device Policy (`setKeyguardDisabled` / `LockTask`) | Durch Swipe-Schutz erschwert, systemseitig durch Android jedoch weiter erreichbar |
-| Installierte Fremd-Apps / Multitasking / Split-Screen | Blockiert während `startLockTask()` | Durch Android ohne Device-Owner-Rechte nicht vollständig unterbindbar |
-| Notfallfunktionen & Geräteabschaltung | Werden niemals unzulässig blockiert | Systemkritische Funktionen bleiben jederzeit erhalten |
+| Android-Startbildschirm (`HomeLauncherAlias` / `RoleManager.ROLE_HOME`) | `$koolZZ HS` fungiert als Standard-Startbildschirm des Tablets | Standard-Launcher öffnet beim Home-Button |
+| Fremd-Apps, Browser & App-Übersicht (`SkoolzzKioskAccessibilityService`) | Überwacht `TYPE_WINDOW_STATE_CHANGED` ausschließlich während `SCHULMODUS_AKTIV` und holt `$koolZZ HS` sofort zurück (Notruf/Telefonie bleiben ausgenommen) | Android-App-Wechsel bleibt außerhalb Screen Pinning möglich |
+| Statusleisten-Wischgeste (`SYSTEM_ALERT_WINDOW`) | Unsichtbare Touch-Schutzleiste am oberen Bildschirmrand (`syncStatusBarShield`) blockiert das Herunterziehen der Schnelleinstellungen im Schulmodus | Durch immersiven Vollbildmodus erschwert |
+| Helligkeit & Systemregeln (`WRITE_SETTINGS` & `DeviceOwnerManager`) | Device Owner (`startLockTask`, `setStatusBarDisabled`) bzw. Schreibrecht für System-Einstellungen aktiv | Screen-Pinning-Dialog als manueller Fallback |
+| Notfallfunktionen & Geräteabschaltung | Werden niemals blockiert (`com.android.phone`, `telecom`, `emergency` freigegeben) | Systemkritische Funktionen bleiben jederzeit erhalten |
 
 ---
 
 ## 4. Device Owner und Lock Task Mode
 
 - **Device Admin Receiver:** `SkoolzzDeviceAdminReceiver` mit `res/xml/device_admin_policies.xml` im `AndroidManifest.xml` registriert.
-- **DeviceOwnerManager:** Prüft `DevicePolicyManager.isDeviceOwnerApp(packageName)`, setzt `setLockTaskPackages(...)`, `setStatusBarDisabled(...)` und prüft `isLockTaskPermitted(...)`.
-- **Android Lock Task Mode:** `MainActivity` besitzt `android:lockTaskMode="if_whitelisted"`. Beim Aktivieren des Schulmodus ruft `KioskModeManager.enterSchoolMode(activity)` bei gesetztem Device-Owner-Status `startLockTask()` auf; ohne Device Owner arbeitet die App im immersiven Schul-Vollbild mit Back-Sperre und warnt ehrlich im Einstellungs-/Schulmodus-Check.
+- **OS-Launcher-Alias & Bedienungshilfe:** `.HomeLauncherAlias` (`CATEGORY_HOME`) und `SkoolzzKioskAccessibilityService` (`res/xml/kiosk_accessibility_config.xml`) im `AndroidManifest.xml` registriert; Echtzeit-Statusprüfung bei jedem `ON_RESUME` über `KioskSystemRightsHelper.readStatus()`.
+- **Android Lock Task Mode:** `MainActivity` besitzt `android:lockTaskMode="if_whitelisted"`. Beim Aktivieren des Schulmodus ruft `KioskModeManager.enterSchoolMode(activity)` bei gesetztem Device-Owner-Status `startLockTask()` auf und aktiviert zusätzlich `KioskSystemRightsHelper.syncStatusBarShield(activity, true)`.
 - **Bereitstellung auf Produktiv-Tablets (einmalig bei Ersteinrichtung ohne Konten):**
   ```bash
   adb shell dpm set-device-owner com.aistudio.applet.geullk/com.example.kiosk.SkoolzzDeviceAdminReceiver
   ```
-  Alternativ steht `./kiosk/setup_device_owner.sh` sowie in `SchoolModeScreen` ein **„ADB-Befehl kopieren“**-Button, eine **„App auf Bildschirm fixieren“**-Funktion (Screen Pinning) und das Enterprise-QR-Provisioning in `kiosk/README.md` bereit.
+  Alternativ steht `./kiosk/setup_device_owner.sh` sowie in `SchoolModeScreen` ein **„ADB-Befehl kopieren“**-Button, eine **„App auf Bildschirm fixieren“**-Funktion (Screen Pinning) und die 4 OS-Rechte-Buttons bereit.
 
 ---
 
 ## 5. Vollbildoberfläche
 
-- `FullscreenManager` blendet Statusleiste und Navigationsleiste mittels `WindowCompat.setDecorFitsSystemWindows(window, false)` und `WindowInsetsControllerCompat.hide(WindowInsetsCompat.Type.systemBars())` aus, fixiert das Querformat (`SCREEN_ORIENTATION_SENSOR_LANDSCAPE`) und gibt beim autorisierten Schulende alles wieder frei.
+- `FullscreenManager` blendet Statusleiste und Navigationsleiste mittels `WindowCompat.setDecorFitsSystemWindows(window, false)` und `WindowInsetsControllerCompat.hide(WindowInsetsCompat.Type.systemBars())` aus, fixiert das Querformat (`SCREEN_ORIENTATION_LANDSCAPE`) und gibt beim autorisierten Schulende alles wieder frei (inkl. Entfernen der Statusleisten-Schutzleiste).
 - Responsive Layouts (`BoxWithConstraints`, `WindowInsets.safeDrawing`) passen sich unterschiedlichen Tablet-Auflösungen an.
 
 ---
@@ -78,6 +80,8 @@ Implementierte Funktionen in `BootReceiver` (`BOOT_COMPLETED`, `LOCKED_BOOT_COMP
 |---|---|
 | `TabletOperatingMode` | Zustände `SCHULMODUS_AKTIV`, `SCHULENDE_AUTORISIERT`, `NORMALER_TABLETMODUS` |
 | `KioskModeManager` | Koordiniert `DeviceOwnerManager`, `FullscreenManager` und `TabletStateManager` |
+| `SkoolzzKioskAccessibilityService` | Blockiert App-Wechsel zu fremden Apps während `SCHULMODUS_AKTIV` |
+| `KioskSystemRightsHelper` | Prüft/öffnet Home-Launcher (`RoleManager`), Bedienungshilfe, Overlay-Schutz, `WRITE_SETTINGS` & APK-Updater |
 | `DeviceOwnerManager` | Prüft/konfiguriert Android `DevicePolicyManager`, Lock Task & Statusleisten-Policy |
 | `FullscreenManager` | Immersiver System-Bars-Hide/Show & Querformat-Steuerung |
 | `BootReceiver` | Reagiert auf `BOOT_COMPLETED` / `LOCKED_BOOT_COMPLETED` bei aktivem Schulmodus |
@@ -93,5 +97,5 @@ Cloud-Sync, Authentifizierung und optionale Edge Functions laufen über **Supaba
 
 ## 9. Ehrlicher Prüf- und Audit-Status
 
-- **Vollständig implementiert & getestet:** SHA-256-PIN-Hashing (`PinAuthenticationManager`), `SecureExitManager`-Cooldown/Super-PUK-Logik, `TabletStateManager`-Loop-Guard, `BootReceiver`-Manifestregistrierung, `SkoolzzDeviceAdminReceiver`, `FullscreenManager`, `DeviceConfigurationManager`-Anzeige in `SchoolModeScreen`.
-- **Systemabhängig (Android OS):** Echte Home-/App-Switcher-/Statusleisten-Vollsperre erfordert auf einem privaten Android-Tablet zwingend die einmalige Provisionierung als **Device Owner** per ADB/MDM; ohne diese gewährt Android systembedingt nur immersives Vollbild + App-interne Zurück-Sperre.
+- **Vollständig implementiert & getestet:** `HomeLauncherAlias`, `SkoolzzKioskAccessibilityService`, `KioskSystemRightsHelper`, SHA-256-PIN-Hashing (`PinAuthenticationManager`), `SecureExitManager`-Cooldown/Super-PUK-Logik, `TabletStateManager`-Loop-Guard, `BootReceiver`-Manifestregistrierung, `SkoolzzDeviceAdminReceiver`, `FullscreenManager`, `DeviceConfigurationManager`.
+- **Android-Systemfreigaben:** Die vier OS-Rechte in `SchoolModeScreen` (Home-Launcher, Bedienungshilfe, Overlay-Schutz, `WRITE_SETTINGS`) werden vom Nutzer einmalig in Android bestätigt; für vollständiges Hardware-Power-Button-Management auf Schulgeräten bleibt optional Device-Owner per ADB/MDM verfügbar.

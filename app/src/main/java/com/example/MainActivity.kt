@@ -54,12 +54,15 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.data.SkoolzzDomainRules
 import com.example.ui.AppSection
 import com.example.ui.SkoolzzViewModel
+import com.example.ui.components.AllAppsLauncherOverlay
 import com.example.ui.components.DraggableMiniWindow
 import com.example.ui.components.SkoolzzGlassBottomDock
 import com.example.ui.components.SkoolzzLeftDrawer
 import com.example.ui.components.SkoolzzPermanentSidebar
+import com.example.kiosk.KioskSystemRightsHelper
 import com.example.ui.components.SkoolzzStatusBar
 import com.example.ui.components.SmokeAtmosphereBackground
+import com.example.ui.components.SubpageGlassSheet
 import com.example.ui.screens.CeLernordnerScreen
 import com.example.ui.screens.CentralSearchOverlay
 import com.example.ui.screens.DashboardScreen
@@ -100,6 +103,7 @@ class MainActivity : FragmentActivity() {
                     } else {
                         kioskModeManager.exitSchoolModeAuthorized(this@MainActivity)
                     }
+                    KioskSystemRightsHelper.syncStatusBarShield(this@MainActivity, active)
                 },
                 onLaunchBiometric = { title, onSuccess ->
                     promptBiometric(title, onSuccess)
@@ -199,6 +203,7 @@ fun SkoolzzAppRoot(
     val isReauth30DaysDue = SkoolzzDomainRules.isReauth30DaysDue(settings.lastAuthTimestampMillis, nowMillis)
 
     var isDrawerOpen by remember { mutableStateOf(false) }
+    var isAllAppsOpen by remember { mutableStateOf(false) }
     var isSubpageStatusRevealed by remember { mutableStateOf(false) }
     var isStatusExpanded by remember { mutableStateOf(false) }
 
@@ -279,19 +284,20 @@ fun SkoolzzAppRoot(
                         .fillMaxSize()
                         .windowInsetsPadding(WindowInsets.safeDrawing)
                 ) {
-                    val isWideTablet = maxWidth >= 840.dp
-                    val showBottomDock = maxWidth >= 700.dp && !settings.isSchoolModeActive
+                    val isWideTablet = maxWidth >= 700.dp
+                    val showBottomDock = (isWideTablet || currentSection == AppSection.DASHBOARD) && !settings.isSchoolModeActive
                     val showPermanentSidebar = isWideTablet &&
                         currentSection != AppSection.DASHBOARD &&
                         !settings.isSchoolModeActive
 
                     Column(modifier = Modifier.fillMaxSize()) {
-                        val showStatusBar = currentSection == AppSection.DASHBOARD || isSubpageStatusRevealed
+                        val showStatusBar = true
                         SkoolzzStatusBar(
                             status = status,
                             syncQueue = syncQueue,
                             visible = showStatusBar,
                             expanded = isStatusExpanded,
+                            isDashboard = currentSection == AppSection.DASHBOARD,
                             onToggleExpanded = { isStatusExpanded = !isStatusExpanded },
                             onOpenMenu = { isDrawerOpen = true }
                         )
@@ -338,7 +344,8 @@ fun SkoolzzAppRoot(
                                 },
                                 label = "section_transition"
                             ) { section ->
-                        when (section) {
+                                val renderSubpage: @Composable () -> Unit = {
+                                    when (section) {
                             AppSection.DASHBOARD -> DashboardScreen(
                                 status = status,
                                 settings = settings,
@@ -379,9 +386,10 @@ fun SkoolzzAppRoot(
                                 },
                                 onToggleFavorite = { viewModel.toggleFavorite(it) },
                                 onTogglePackage = { viewModel.toggleLearningPackage(it) },
-                                onSummarizePackage = { ce, docs -> viewModel.summarizeLearningPackage(ce, docs) },
+                                onSummarizePackage = { ce, docs, attachments -> viewModel.summarizeLearningPackage(ce, docs, attachments) },
                                 onCompleteHomework = { viewModel.completeHomework(it) },
                                 onAddHomework = { t, ce, d, days -> viewModel.addHomework(t, ce, d, days) },
+                                onAiExtractHomework = { raw, ce, attachments -> viewModel.extractHomeworkWithAi(raw, ce, attachments) },
                                 onDoubleTapGlossary = { viewModel.explainGlossaryDeep(it) },
                                 onOpenMiniWindow = { viewModel.openMiniWindow(it) },
                                 onClearAiState = { viewModel.clearAiState() }
@@ -418,6 +426,11 @@ fun SkoolzzAppRoot(
                                 onDoubleTapAnatomyImage = {
                                     viewModel.analyzeSampleAnatomyDrawable(R.drawable.img_anatomy_heart_1796644912426, "Herz-Kreislauf-System")
                                 },
+                                onAiExtractToCollegeblock = { title, ce, existing, attachments, onInsert ->
+                                    viewModel.extractNoteWithAi(title, ce, existing, attachments, onInsert)
+                                },
+                                onAiSummarizePdf = { pdf -> viewModel.summarizePdfWithAi(pdf) },
+                                onNavigateToScanner = { viewModel.navigateTo(AppSection.SCANNER) },
                                 onClearAiState = { viewModel.clearAiState() }
                             )
 
@@ -446,7 +459,7 @@ fun SkoolzzAppRoot(
                                 onStartLessonNow = { viewModel.startLessonNowAdjustingToday() },
                                 onUpdatePeriod = { p, r, c, s -> viewModel.updatePeriodRoomOrSub(p, r, c, s) },
                                 onAddPeriod = { s, ce, r, t, sh, sm, eh, em -> viewModel.addPeriod(s, ce, r, t, sh, sm, eh, em) },
-                                onAiImportTimetable = { viewModel.parseTimetableWithAi(it) },
+                                onAiImportTimetable = { raw, attachments -> viewModel.parseTimetableWithAi(raw, attachments) },
                                 onClearAiState = { viewModel.clearAiState() }
                             )
 
@@ -455,7 +468,9 @@ fun SkoolzzAppRoot(
                                 aiState = aiState,
                                 onOpenMenu = { isDrawerOpen = true },
                                 onBack = { viewModel.navigateBack() },
-                                onGenerateDeck = { t, members, dur, theme -> viewModel.generateAiPresentation(t, members, dur, theme) },
+                                onGenerateDeck = { t, members, dur, theme, attachments ->
+                                    viewModel.generateAiPresentation(t, members, dur, theme, attachments)
+                                },
                                 onUpdateSlides = { deck, slides -> viewModel.updateSingleSlide(deck, slides) },
                                 onClearAiState = { viewModel.clearAiState() }
                             )
@@ -518,14 +533,51 @@ fun SkoolzzAppRoot(
                                 onSignOutSession = { viewModel.signOutSession() },
                                 onResetAllToZero = { viewModel.resetAllAppDataToZero() }
                             )
-                            }
+                            else -> Unit
                         }
+                                }
+                                if (section == AppSection.DASHBOARD) {
+                                    DashboardScreen(
+                                        status = status,
+                                        settings = settings,
+                                        periods = periods,
+                                        homework = homework,
+                                        recentMaterials = recentMaterials,
+                                        nowMillis = nowMillis,
+                                        isEditMode = isEditDashboard,
+                                        breakDismissed = breakDismissed,
+                                        onOpenMenu = { isDrawerOpen = true },
+                                        onOpenSearch = { viewModel.setSearchOpen(true) },
+                                        onToggleEditMode = { viewModel.setEditDashboard(it) },
+                                        onMoveTile = { idx, delta -> viewModel.moveDashboardTile(idx, delta) },
+                                        onToggleTileSpan = { id -> viewModel.toggleTileSpan(id) },
+                                        onResetLayout = { viewModel.resetDashboardLayout() },
+                                        onNavigate = { viewModel.navigateTo(it) },
+                                        onOpenMaterial = { viewModel.openMaterialById(it) },
+                                        onStartBreak = { viewModel.startBreakNow(20) },
+                                        onStartLessonNow = { viewModel.startLessonNowAdjustingToday() },
+                                        onDismissBreakPrompt = { viewModel.dismissBreakDecisionForNow() },
+                                        onStartNpcMode = { viewModel.setNpcMode(true) }
+                                    )
+                                } else {
+                                    val sheetGlow = when (section) {
+                                        AppSection.CE_LERNORDNER, AppSection.SCHULMODUS -> com.example.ui.theme.WarningAmber
+                                        AppSection.FACHBUCH, AppSection.DOCS_BLOCK, AppSection.GERAETE_SYNC, AppSection.PRESENTATIONS -> com.example.ui.theme.TurquoiseGlow
+                                        AppSection.STUNDENPLAN -> com.example.ui.theme.SkyCyan
+                                        else -> com.example.ui.theme.CobaltContainer
+                                    }
+                                    SubpageGlassSheet(glowColor = sheetGlow) {
+                                        renderSubpage()
+                                    }
+                                }
+                            }
                         }
                         if (showBottomDock) {
                             SkoolzzGlassBottomDock(
                                 currentSection = currentSection,
                                 nowMillis = nowMillis,
-                                onNavigate = { viewModel.navigateTo(it) }
+                                onNavigate = { viewModel.navigateTo(it) },
+                                onOpenAllApps = { isAllAppsOpen = true }
                             )
                         }
                     }
@@ -558,6 +610,12 @@ fun SkoolzzAppRoot(
                     dateText = status.dateNoYearText,
                     onSelectSection = { viewModel.navigateTo(it) },
                     onClose = { isDrawerOpen = false }
+                )
+
+                AllAppsLauncherOverlay(
+                    isOpen = isAllAppsOpen,
+                    onSelectSection = { viewModel.navigateTo(it) },
+                    onClose = { isAllAppsOpen = false }
                 )
 
                 // 20-Character 2D NPC Background System (double-tap exits)

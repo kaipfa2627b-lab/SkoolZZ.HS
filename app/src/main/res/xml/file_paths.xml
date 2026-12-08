@@ -3,4 +3,5 @@
     <cache-path name="shared_cache" path="/" />
     <files-path name="scans" path="scans/" />
     <files-path name="exports" path="exports/" />
+    <files-path name="updates" path="updates/" />
 </paths>

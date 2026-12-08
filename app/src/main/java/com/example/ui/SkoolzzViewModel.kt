@@ -45,6 +45,8 @@ import com.example.data.preferences.DashboardTileLayout
 import com.example.data.preferences.UserPreferencesRepository
 import com.example.data.preferences.UserSettingsState
 import com.example.sync.SkoolzzSyncWorker
+import com.example.util.AiAttachmentHelper
+import com.example.util.AiAttachmentItem
 import com.example.util.PdfReaderHelper
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.TimeoutCancellationException
@@ -381,6 +383,13 @@ class SkoolzzViewModel(application: Application) : AndroidViewModel(application)
     }
 
     fun handleIncomingOpenIntent(intent: Intent?) {
+        val aliasSection = resolveSectionFromComponentName(intent?.component?.className)
+        val explicitSectionName = intent?.getStringExtra("OPEN_SECTION")
+            ?: intent?.data?.getQueryParameter("section")
+        val explicitSection = explicitSectionName?.let { name ->
+            runCatching { AppSection.valueOf(name) }.getOrNull()
+        }
+
         val materialId = intent?.getLongExtra("OPEN_MATERIAL_ID", -1L) ?: -1L
         if (materialId > 0L) {
             openMaterialById(materialId)
@@ -398,7 +407,7 @@ class SkoolzzViewModel(application: Application) : AndroidViewModel(application)
             return
         }
         val data = intent?.data
-        if (data != null && data.scheme == SkoolzzContracts.DEEP_LINK_SCHEME && data.host == SkoolzzContracts.DEEP_LINK_HOST_OPEN) {
+        if (data != null && data.scheme == SkoolzzContracts.DEEP_LINK_SCHEME && data.host == SkoolzzContracts.DEEP_LINK_HOST_OPEN && data.getQueryParameter("section") == null) {
             val title = data.getQueryParameter("title") ?: "Scanner-Import"
             val ce = data.getQueryParameter("ce") ?: "Bitte CE bestätigen"
             val ocr = data.getQueryParameter("ocr").orEmpty()
@@ -434,6 +443,27 @@ class SkoolzzViewModel(application: Application) : AndroidViewModel(application)
             )
             navigateTo(AppSection.SCANNER)
             showBanner("Scan aus \$koolZZ Scanner verschlüsselt übernommen: $title")
+            return
+        }
+
+        val targetSection = explicitSection ?: aliasSection
+        if (targetSection != null) {
+            navigateTo(targetSection)
+        }
+    }
+
+    companion object {
+        fun resolveSectionFromComponentName(componentClassName: String?): AppSection? {
+            if (componentClassName.isNullOrBlank()) return null
+            return when {
+                componentClassName.endsWith("AppFachbuchAlias") -> AppSection.FACHBUCH
+                componentClassName.endsWith("AppCeOrdnerAlias") -> AppSection.CE_LERNORDNER
+                componentClassName.endsWith("AppCollegeblockAlias") -> AppSection.DOCS_BLOCK
+                componentClassName.endsWith("AppStundenplanAlias") -> AppSection.STUNDENPLAN
+                componentClassName.endsWith("AppLernkartenAlias") -> AppSection.PRESENTATIONS
+                componentClassName.endsWith("AppSchulmodusAlias") -> AppSection.SCHULMODUS
+                else -> null
+            }
         }
     }
 
@@ -857,21 +887,32 @@ class SkoolzzViewModel(application: Application) : AndroidViewModel(application)
         }
     }
 
-    fun summarizeLearningPackage(ceCode: String, docs: List<LearningMaterialEntity>) {
-        if (docs.isEmpty()) return
+    fun summarizeLearningPackage(
+        ceCode: String,
+        docs: List<LearningMaterialEntity>,
+        attachments: List<AiAttachmentItem> = emptyList()
+    ) {
+        if (docs.isEmpty() && attachments.isEmpty()) return
         val title = "KI-Lernpaket-Zusammenfassung ($ceCode)"
         runProtectedAi(title) {
-            val joined = docs.joinToString("\n\n") {
+            val extracted = AiAttachmentHelper.extractFromAttachments(getApplication(), attachments)
+            val joinedDocs = docs.joinToString("\n\n") {
                 "Dokument: ${it.title} (${it.chapterTitle}, S. ${it.pageNumber})\nOriginal: ${it.originalContent}\nNotizen: ${it.editableContent}"
             }
+            val attachmentBlock = if (extracted.textContext.isNotBlank()) {
+                "\n\nAngehängte Fotos/Dateien (${extracted.summaryNames.joinToString(", ")}):\n${extracted.textContext}"
+            } else if (extracted.bitmaps.isNotEmpty()) {
+                "\n\nAngehängte Bilder/Seiten (${extracted.summaryNames.joinToString(", ")}) bitte direkt mit auslesen."
+            } else ""
+
             val prompt = """
-                Fasse die folgenden Lernmaterialien für $ceCode zusammen.
-                Nenne verwendete Quellen (Dokument & Seite), kennzeichne etwaige Widersprüche oder Unsicherheiten klar und füge am Ende 3 Prüfungsfragen für PFA 26.27b hinzu.
+                Fasse die folgenden Lernmaterialien und angehängten Fotos/Dateien für $ceCode zusammen.
+                Nenne verwendete Quellen (Dokument/Anhang & Seite), kennzeichne etwaige Widersprüche oder Unsicherheiten klar und füge am Ende 3 Prüfungsfragen für PFA 26.27b hinzu.
                 
-                $joined
+                $joinedDocs$attachmentBlock
             """.trimIndent()
 
-            val outcome = aiRepo.streamTextAnalysis(prompt) { partial ->
+            val outcome = aiRepo.streamMultimodalAnalysis(prompt, extracted.bitmaps) { partial ->
                 _aiState.value = AiUiState.Streaming(title, partial)
             }
             val result = outcome.value
@@ -881,6 +922,152 @@ class SkoolzzViewModel(application: Application) : AndroidViewModel(application)
                 docs.firstOrNull()?.let { first ->
                     db.learningMaterialDao().update(first.copy(aiSummary = result))
                 }
+                _aiState.value = AiUiState.Success(title, result, outcome.notice)
+            }
+        }
+    }
+
+    fun extractHomeworkWithAi(
+        rawText: String,
+        defaultCe: String,
+        attachments: List<AiAttachmentItem> = emptyList()
+    ) {
+        if (rawText.isBlank() && attachments.isEmpty()) return
+        val title = "KI-Hausaufgaben-Erkennung"
+        val fallbackCe = defaultCe.ifBlank { "Ohne CE" }
+        runProtectedAi(title) {
+            val extracted = AiAttachmentHelper.extractFromAttachments(getApplication(), attachments)
+            val combined = buildString {
+                if (rawText.isNotBlank()) appendLine(rawText.trim())
+                if (extracted.textContext.isNotBlank()) appendLine(extracted.textContext)
+            }.trim()
+
+            val prompt = """
+                Extrahiere alle Aufgaben / Hausaufgaben für PFA 26.27b aus diesen Notizen oder angehängten Fotos/Dateien.
+                Gib JEDE Aufgabe exakt als eigene Zeile in diesem Format aus:
+                TITEL | CE | BESCHREIBUNG | TAGE_BIS_FAELLIG
+                Beispiel: Vitalzeichen-Protokoll ergänzen | CE 01 | Fallbeispiel 2 auswerten | 2
+                Wichtig (Zero-CE-Regel): Falls kein CE explizit im Material steht, trage „$fallbackCe“ ein.
+
+                Eingabetext & Anhänge:
+                ${combined.ifBlank { "(Aufgaben direkt aus angehängten Bildern/PDF-Seiten auslesen)" }}
+            """.trimIndent()
+
+            val outcome = aiRepo.streamMultimodalAnalysis(prompt, extracted.bitmaps) { partial ->
+                _aiState.value = AiUiState.Streaming(title, partial)
+            }
+            val result = outcome.value
+            val parsedTasks = parseStructuredHomeworkLines(result, fallbackCe)
+            if (parsedTasks.isNotEmpty()) {
+                val now = System.currentTimeMillis()
+                parsedTasks.forEach { task ->
+                    db.homeworkDao().insert(task.copy(updatedAtMillis = now))
+                }
+                enqueueAndSync("HOMEWORK", "KI-Import: ${parsedTasks.size} Aufgaben")
+                syncWatchSnapshot()
+                _aiState.value = AiUiState.Success(
+                    title,
+                    "${parsedTasks.size} Hausaufgabe(n) aus Anhang/Text erkannt und gespeichert:\n$result",
+                    outcome.notice
+                )
+            } else {
+                _aiState.value = AiUiState.Success(title, result, outcome.notice)
+            }
+        }
+    }
+
+    private fun parseStructuredHomeworkLines(raw: String, fallbackCe: String): List<HomeworkEntity> {
+        val now = System.currentTimeMillis()
+        val out = mutableListOf<HomeworkEntity>()
+        raw.lines().forEach { line ->
+            val trimmed = line.trim().removePrefix("- ").removePrefix("* ").trim()
+            val parts = trimmed.split("|").map { it.trim() }
+            if (parts.size >= 2 && parts[0].isNotBlank() && !parts[0].startsWith("[Beispielantwort")) {
+                val taskTitle = parts[0]
+                val ce = parts.getOrNull(1)?.ifBlank { fallbackCe } ?: fallbackCe
+                val desc = parts.getOrNull(2).orEmpty()
+                val days = parts.getOrNull(3)?.filter(Char::isDigit)?.toIntOrNull()?.coerceIn(1, 90) ?: 2
+                out.add(
+                    HomeworkEntity(
+                        title = taskTitle,
+                        ceCode = ce,
+                        description = desc,
+                        dueEpochMillis = now + days * 86_400_000L
+                    )
+                )
+            }
+        }
+        return out
+    }
+
+    fun extractNoteWithAi(
+        titleHint: String,
+        ceCode: String,
+        existingText: String,
+        attachments: List<AiAttachmentItem>,
+        onAppendExtractedText: (String) -> Unit
+    ) {
+        if (existingText.isBlank() && attachments.isEmpty()) return
+        val title = "KI-Dokumentenauslese (Collegeblock)"
+        runProtectedAi(title) {
+            val extracted = AiAttachmentHelper.extractFromAttachments(getApplication(), attachments)
+            val combined = buildString {
+                if (titleHint.isNotBlank()) appendLine("Thema: $titleHint")
+                if (ceCode.isNotBlank()) appendLine("CE-Bereich: $ceCode")
+                if (existingText.isNotBlank()) appendLine("Vorhandene Notizen:\n$existingText")
+                if (extracted.textContext.isNotBlank()) appendLine(extracted.textContext)
+            }.trim()
+
+            val prompt = """
+                Lies die angehängten Fotos/Dateien (Arbeitsblätter, Tafelbilder, PDFs oder Texte) vollständig aus und erstelle strukturierte Unterrichtsnotizen für PFA 26.27b auf Deutsch.
+                Gliedere übersichtlich mit kurzen Überschriften, wichtigsten Definitionen, Praxisregeln und Merksätzen, sodass der Text direkt in den Collegeblock übernommen werden kann.
+
+                Material:
+                ${combined.ifBlank { "(Inhalt direkt aus den angehängten Bildern/Seiten auslesen)" }}
+            """.trimIndent()
+
+            val outcome = aiRepo.streamMultimodalAnalysis(prompt, extracted.bitmaps) { partial ->
+                _aiState.value = AiUiState.Streaming(title, partial)
+            }
+            val result = outcome.value
+            if (result.isBlank()) {
+                _aiState.value = AiUiState.Error("Die KI konnte keinen Text aus dem Anhang auslesen.")
+            } else {
+                onAppendExtractedText(result)
+                _aiState.value = AiUiState.Success(
+                    title,
+                    "Inhalt erfolgreich ausgelesen und in den Collegeblock eingefügt.",
+                    outcome.notice
+                )
+            }
+        }
+    }
+
+    fun summarizePdfWithAi(pdf: LearningMaterialEntity) {
+        val title = "KI-PDF-Auslese: ${pdf.title}"
+        runProtectedAi(title) {
+            val renderedPages = if (pdf.imageUri.endsWith(".pdf", ignoreCase = true)) {
+                (0 until pdf.totalPages.coerceAtMost(3)).mapNotNull { idx ->
+                    PdfReaderHelper.renderPdfPage(pdf.imageUri, idx, maxWidth = 1100)
+                }
+            } else emptyList()
+
+            val prompt = """
+                Lies dieses importierte PDF-Dokument (${pdf.title}, ${pdf.totalPages} Seiten, ${pdf.ceCode}) aus und fasse die Kernaussagen strukturiert für PFA 26.27b zusammen.
+                Ergänze 3 kurze Wiederholungsfragen.
+
+                Bereits extrahierter Text:
+                ${pdf.originalContent}
+            """.trimIndent()
+
+            val outcome = aiRepo.streamMultimodalAnalysis(prompt, renderedPages) { partial ->
+                _aiState.value = AiUiState.Streaming(title, partial)
+            }
+            val result = outcome.value
+            if (result.isBlank()) {
+                _aiState.value = AiUiState.Error("PDF konnte von der KI nicht ausgelesen werden.")
+            } else {
+                db.learningMaterialDao().update(pdf.copy(aiSummary = result))
                 _aiState.value = AiUiState.Success(title, result, outcome.notice)
             }
         }
@@ -981,19 +1168,30 @@ class SkoolzzViewModel(application: Application) : AndroidViewModel(application)
         topic: String,
         participants: List<String>,
         totalMinutes: Int,
-        themeName: String
+        themeName: String,
+        attachments: List<AiAttachmentItem> = emptyList()
     ) {
         val title = "KI-Präsentation: $topic"
         runProtectedAi(title) {
-            val sourceContext = materials.value.take(4).joinToString("\n") {
+            val extracted = AiAttachmentHelper.extractFromAttachments(getApplication(), attachments)
+            val docsContext = materials.value.take(4).joinToString("\n") {
                 "${it.title} (S. ${it.pageNumber}): ${it.originalContent}"
             }
+            val sourceContext = buildString {
+                if (docsContext.isNotBlank()) appendLine(docsContext)
+                if (extracted.textContext.isNotBlank()) {
+                    appendLine("\nAngehängte Dateien/Fotos (${extracted.summaryNames.joinToString(", ")}):")
+                    appendLine(extracted.textContext)
+                }
+            }.trim()
+
             val outcome = aiRepo.generateGroupPresentation(
                 topic = topic,
                 participantNames = participants,
                 totalMinutes = totalMinutes,
                 themeName = themeName,
-                sourceContext = sourceContext
+                sourceContext = sourceContext,
+                attachmentImages = extracted.bitmaps
             )
             val generated: GeneratedPresentation = outcome.value
             val slidesJson = encodeSlidesJson(generated.slides)
@@ -1033,19 +1231,30 @@ class SkoolzzViewModel(application: Application) : AndroidViewModel(application)
         }
     }
 
-    fun parseTimetableWithAi(rawText: String) {
+    fun parseTimetableWithAi(
+        rawText: String,
+        attachments: List<AiAttachmentItem> = emptyList()
+    ) {
+        if (rawText.isBlank() && attachments.isEmpty()) return
         val title = "KI-Stundenplan-Erkennung"
         runProtectedAi(title) {
+            val extracted = AiAttachmentHelper.extractFromAttachments(getApplication(), attachments)
+            val combinedInput = buildString {
+                if (rawText.isNotBlank()) appendLine(rawText.trim())
+                if (extracted.textContext.isNotBlank()) appendLine(extracted.textContext)
+            }.trim()
+
             val prompt = """
-                Extrahiere alle Unterrichtsstunden für PFA 26.27b aus diesem Text.
+                Extrahiere alle Unterrichtsstunden für PFA 26.27b aus diesem Text oder den angehängten Fotos/PDFs/Dateien.
                 Gib JEDE Stunde exakt als eigene Zeile in diesem Format aus:
                 FACH | CE | RAUM | LEHRKRAFT | HH:MM-HH:MM
                 Beispiel: Herz-Kreislauf | CE 03 • Anatomie & Pflege | R 204 | Fr. Dr. Weber | 08:00-09:30
+                Falls kein CE erkennbar ist, schreibe „Ohne CE“.
 
-                Eingabetext:
-                $rawText
+                Eingabetext & Anhänge:
+                ${combinedInput.ifBlank { "(Stundenplan direkt aus dem angehängten Foto bzw. Dokument auslesen)" }}
             """.trimIndent()
-            val outcome = aiRepo.streamTextAnalysis(prompt) { partial ->
+            val outcome = aiRepo.streamMultimodalAnalysis(prompt, extracted.bitmaps) { partial ->
                 _aiState.value = AiUiState.Streaming(title, partial)
             }
             val result = outcome.value

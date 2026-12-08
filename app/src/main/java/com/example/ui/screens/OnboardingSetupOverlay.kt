@@ -19,15 +19,10 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.Button
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
-import androidx.compose.material3.Tab
-import androidx.compose.material3.TabRow
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -38,11 +33,20 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
-import com.example.ui.components.NeonGlassCard
+import com.example.ui.components.PillSegmentedTabs
+import com.example.ui.components.Skoolzz3DBadgePill
+import com.example.ui.components.Skoolzz3DPrimaryButton
+import com.example.ui.components.Skoolzz3DSecondaryButton
+import com.example.ui.components.Skoolzz3DTextField
+import com.example.ui.components.Skoolzz3DUnderglowCard
+import com.example.ui.theme.AlataFamily
+import com.example.ui.theme.CobaltContainer
+import com.example.ui.theme.CobaltPrimary
 
 /**
  * Registrierung, Anmeldung & Ersteinrichtung ausschließlich in Tablet- und Smartphone-Haupt-App.
@@ -118,30 +122,20 @@ fun OnboardingSetupOverlay(
             .testTag("onboarding_setup_overlay"),
         contentAlignment = Alignment.Center
     ) {
-        NeonGlassCard(
+        Skoolzz3DUnderglowCard(
             modifier = Modifier.fillMaxWidth().widthIn(max = 560.dp),
-            accentColor = MaterialTheme.colorScheme.primary
+            glowColor = CobaltContainer
         ) {
             Column(
                 modifier = Modifier.verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
-                Surface(
-                    shape = RoundedCornerShape(999.dp),
-                    color = MaterialTheme.colorScheme.primary.copy(alpha = 0.14f)
-                ) {
-                    Text(
-                        text = "NUR TABLET & HANDY HAUPT-APP",
-                        style = MaterialTheme.typography.labelSmall,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 5.dp)
-                    )
-                }
+                Skoolzz3DBadgePill(text = "NUR TABLET & HANDY HAUPT-APP")
 
                 Text(
                     text = "Willkommen bei \$koolZZ HS",
                     style = MaterialTheme.typography.headlineSmall,
+                    fontFamily = AlataFamily,
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onSurface
                 )
@@ -151,51 +145,45 @@ fun OnboardingSetupOverlay(
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
 
-                TabRow(selectedTabIndex = authTab) {
-                    Tab(
-                        selected = authTab == 0,
-                        onClick = { authTab = 0 },
-                        text = { Text("Registrieren") }
-                    )
-                    Tab(
-                        selected = authTab == 1,
-                        onClick = { authTab = 1 },
-                        text = { Text("Anmelden") }
-                    )
-                }
+                PillSegmentedTabs(
+                    tabs = listOf("Registrieren", "Anmelden"),
+                    selectedIndex = authTab,
+                    onSelect = { authTab = it }
+                )
 
                 if (authTab == 1) {
                     Text(
                         text = "Anmelden mit bestehendem Konto",
                         style = MaterialTheme.typography.titleMedium,
-                        color = MaterialTheme.colorScheme.secondary
+                        fontWeight = FontWeight.Bold,
+                        color = CobaltPrimary
                     )
-                    OutlinedTextField(
+                    Skoolzz3DTextField(
                         value = loginEmail,
                         onValueChange = { loginEmail = it; loginError = null },
-                        label = { Text("E-Mail-Adresse") },
+                        label = "E-Mail-Adresse",
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth()
                     )
-                    OutlinedTextField(
+                    Skoolzz3DTextField(
                         value = loginSecret,
                         onValueChange = { loginSecret = it; loginError = null },
-                        label = { Text("Passwort oder 4-stellige App-PIN") },
+                        label = "Passwort oder 4-stellige App-PIN",
                         visualTransformation = PasswordVisualTransformation(),
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth()
                     )
-                    OutlinedTextField(
+                    Skoolzz3DTextField(
                         value = supabaseUrl,
                         onValueChange = { supabaseUrl = it },
-                        label = { Text("Supabase Projekt-URL (optional für Sync)") },
+                        label = "Supabase Projekt-URL (optional für Sync)",
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth()
                     )
-                    OutlinedTextField(
+                    Skoolzz3DTextField(
                         value = supabaseAnonKey,
                         onValueChange = { supabaseAnonKey = it },
-                        label = { Text("Supabase Anon Key (optional)") },
+                        label = "Supabase Anon Key (optional)",
                         visualTransformation = PasswordVisualTransformation(),
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth()
@@ -203,7 +191,7 @@ fun OnboardingSetupOverlay(
                     if (loginError != null) {
                         Text(loginError!!, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.labelSmall)
                     }
-                    Button(
+                    Skoolzz3DPrimaryButton(
                         enabled = !isSigningIn && loginEmail.isNotBlank() && loginSecret.length >= 4,
                         onClick = {
                             isSigningIn = true
@@ -215,36 +203,37 @@ fun OnboardingSetupOverlay(
                         },
                         modifier = Modifier.fillMaxWidth().testTag("auth_login_button")
                     ) {
-                        Text(if (isSigningIn) "Prüfe Anmeldung…" else "Anmelden & App öffnen")
+                        Text(if (isSigningIn) "Prüfe Anmeldung…" else "Anmelden & App öffnen", color = Color.White, fontWeight = FontWeight.SemiBold)
                     }
                 } else {
                     Text(
                         text = "Schritt ${step + 1} von 3 • Neues Konto einrichten",
                         style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.primary
+                        fontWeight = FontWeight.Bold,
+                        color = CobaltPrimary
                     )
 
                     when (step) {
                         0 -> {
-                            Text("1. Dein Profil & Zugangsdaten", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.secondary)
-                            OutlinedTextField(
+                            Text("1. Dein Profil & Zugangsdaten", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = CobaltPrimary)
+                            Skoolzz3DTextField(
                                 value = email,
                                 onValueChange = { email = it },
-                                label = { Text("Eigene E-Mail-Adresse") },
+                                label = "Eigene E-Mail-Adresse",
                                 singleLine = true,
                                 modifier = Modifier.fillMaxWidth()
                             )
-                            OutlinedTextField(
+                            Skoolzz3DTextField(
                                 value = displayName,
                                 onValueChange = { displayName = it },
-                                label = { Text("Anzeigename") },
+                                label = "Anzeigename",
                                 singleLine = true,
                                 modifier = Modifier.fillMaxWidth()
                             )
-                            OutlinedTextField(
+                            Skoolzz3DTextField(
                                 value = password,
                                 onValueChange = { password = it },
-                                label = { Text("Konto-Passwort (mind. 6 Zeichen)") },
+                                label = "Konto-Passwort (mind. 6 Zeichen)",
                                 visualTransformation = PasswordVisualTransformation(),
                                 singleLine = true,
                                 modifier = Modifier.fillMaxWidth()
@@ -276,10 +265,10 @@ fun OnboardingSetupOverlay(
                                 Switch(checked = enablePin, onCheckedChange = { enablePin = it })
                             }
                             if (enablePin) {
-                                OutlinedTextField(
+                                Skoolzz3DTextField(
                                     value = appPin,
                                     onValueChange = { appPin = it.filter(Char::isDigit).take(4) },
-                                    label = { Text("Eigene 4-stellige PIN festlegen") },
+                                    label = "Eigene 4-stellige PIN festlegen",
                                     visualTransformation = PasswordVisualTransformation(),
                                     singleLine = true,
                                     modifier = Modifier.fillMaxWidth()
@@ -288,54 +277,54 @@ fun OnboardingSetupOverlay(
                         }
 
                         1 -> {
-                            Text("2. Erster Stundenplan-Eintrag (optional)", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.secondary)
+                            Text("2. Erster Stundenplan-Eintrag (optional)", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = CobaltPrimary)
                             Text(
                                 "Es sind noch 0 Stunden hinterlegt. Du kannst jetzt eine erste Stunde eintragen oder leer starten.",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
-                            OutlinedTextField(
+                            Skoolzz3DTextField(
                                 value = firstSubject,
                                 onValueChange = { firstSubject = it },
-                                label = { Text("Fach / Thema (leer lassen zum Überspringen)") },
+                                label = "Fach / Thema (leer lassen zum Überspringen)",
                                 singleLine = true,
                                 modifier = Modifier.fillMaxWidth()
                             )
-                            OutlinedTextField(
+                            Skoolzz3DTextField(
                                 value = firstCe,
                                 onValueChange = { firstCe = it },
-                                label = { Text("CE-Zuordnung (optional, z. B. CE 01)") },
+                                label = "CE-Zuordnung (optional, z. B. CE 01)",
                                 singleLine = true,
                                 modifier = Modifier.fillMaxWidth()
                             )
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                OutlinedTextField(
+                                Skoolzz3DTextField(
                                     value = firstRoom,
                                     onValueChange = { firstRoom = it },
-                                    label = { Text("Raum") },
+                                    label = "Raum",
                                     singleLine = true,
                                     modifier = Modifier.weight(1f)
                                 )
-                                OutlinedTextField(
+                                Skoolzz3DTextField(
                                     value = firstTeacher,
                                     onValueChange = { firstTeacher = it },
-                                    label = { Text("Lehrkraft") },
+                                    label = "Lehrkraft",
                                     singleLine = true,
                                     modifier = Modifier.weight(1f)
                                 )
                             }
                             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                OutlinedTextField(
+                                Skoolzz3DTextField(
                                     value = firstStart,
                                     onValueChange = { firstStart = it },
-                                    label = { Text("Start (HH:MM)") },
+                                    label = "Start (HH:MM)",
                                     singleLine = true,
                                     modifier = Modifier.weight(1f)
                                 )
-                                OutlinedTextField(
+                                Skoolzz3DTextField(
                                     value = firstEnd,
                                     onValueChange = { firstEnd = it },
-                                    label = { Text("Ende (HH:MM)") },
+                                    label = "Ende (HH:MM)",
                                     singleLine = true,
                                     modifier = Modifier.weight(1f)
                                 )
@@ -343,7 +332,7 @@ fun OnboardingSetupOverlay(
                         }
 
                         2 -> {
-                            Text("3. Cloud-Sync (optional • Standard: offline)", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.secondary)
+                            Text("3. Cloud-Sync (optional • Standard: offline)", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = CobaltPrimary)
                             Surface(
                                 shape = RoundedCornerShape(12.dp),
                                 border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.4f)),
@@ -355,17 +344,17 @@ fun OnboardingSetupOverlay(
                                     modifier = Modifier.padding(10.dp)
                                 )
                             }
-                            OutlinedTextField(
+                            Skoolzz3DTextField(
                                 value = supabaseUrl,
                                 onValueChange = { supabaseUrl = it },
-                                label = { Text("Supabase Projekt-URL (optional)") },
+                                label = "Supabase Projekt-URL (optional)",
                                 singleLine = true,
                                 modifier = Modifier.fillMaxWidth()
                             )
-                            OutlinedTextField(
+                            Skoolzz3DTextField(
                                 value = supabaseAnonKey,
                                 onValueChange = { supabaseAnonKey = it },
-                                label = { Text("Supabase Anon Key (optional)") },
+                                label = "Supabase Anon Key (optional)",
                                 visualTransformation = PasswordVisualTransformation(),
                                 singleLine = true,
                                 modifier = Modifier.fillMaxWidth()
@@ -379,7 +368,7 @@ fun OnboardingSetupOverlay(
                         horizontalArrangement = Arrangement.SpaceBetween
                     ) {
                         if (step > 0) {
-                            OutlinedButton(onClick = { step -= 1 }) { Text("Zurück") }
+                            Skoolzz3DSecondaryButton(onClick = { step -= 1 }) { Text("Zurück", fontWeight = FontWeight.SemiBold) }
                         } else {
                             Spacer(Modifier.width(1.dp))
                         }
@@ -387,12 +376,12 @@ fun OnboardingSetupOverlay(
                         if (step < 2) {
                             val canAdvance = step != 0 ||
                                 ((password.isEmpty() || password.length >= 6) && (!enablePin || appPin.length == 4))
-                            Button(
+                            Skoolzz3DPrimaryButton(
                                 enabled = canAdvance,
                                 onClick = { step += 1 }
-                            ) { Text("Weiter") }
+                            ) { Text("Weiter", color = Color.White, fontWeight = FontWeight.SemiBold) }
                         } else {
-                            Button(
+                            Skoolzz3DPrimaryButton(
                                 onClick = {
                                     onCompleteSetup(
                                         email,
@@ -413,7 +402,7 @@ fun OnboardingSetupOverlay(
                                     )
                                 },
                                 modifier = Modifier.testTag("onboarding_finish_button")
-                            ) { Text("Registrierung abschließen") }
+                            ) { Text("Registrierung abschließen", color = Color.White, fontWeight = FontWeight.SemiBold) }
                         }
                     }
                 }

@@ -110,6 +110,45 @@ import com.example.util.PdfReaderHelper
 import java.io.File
 import java.io.FileOutputStream
 
+import androidx.compose.foundation.Canvas as ComposeCanvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.filled.CenterFocusStrong
+import androidx.compose.material.icons.filled.Description
+import androidx.compose.material.icons.filled.FactCheck
+import androidx.compose.material.icons.filled.PhotoCamera
+import androidx.compose.material.icons.filled.Psychology
+import androidx.compose.material.icons.filled.QrCodeScanner
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.text.style.TextAlign
+import com.example.ui.components.AiAttachmentBar
+import com.example.ui.components.AnimatedLinedCollegeblock
+import com.example.ui.components.PillSegmentedTabs
+import com.example.ui.components.Skoolzz3DBadgePill
+import com.example.ui.components.Skoolzz3DIconBadgeTile
+import com.example.ui.components.Skoolzz3DPrimaryButton
+import com.example.ui.components.Skoolzz3DSecondaryButton
+import com.example.ui.components.Skoolzz3DTextField
+import com.example.ui.components.Skoolzz3DUnderglowCard
+import com.example.util.AiAttachmentItem
+import com.example.ui.theme.AmberTertiary
+import com.example.ui.theme.CobaltContainer
+import com.example.ui.theme.CobaltPrimary
+import com.example.ui.theme.LightOutlineVariant
+import com.example.ui.theme.LightSurfaceLow
+import com.example.ui.theme.SlateBevelShadow
+import com.example.ui.theme.TurquoiseGlow
+import com.example.ui.theme.WarningAmber
+
 @OptIn(ExperimentalFoundationApi::class, ExperimentalLayoutApi::class)
 @Composable
 fun DocsCollegeBlockScreen(
@@ -125,6 +164,9 @@ fun DocsCollegeBlockScreen(
     onImportPdfUri: (Uri) -> Unit,
     onOpenMiniWindow: (LearningMaterialEntity) -> Unit,
     onDoubleTapAnatomyImage: () -> Unit,
+    onAiExtractToCollegeblock: (String, String, String, List<AiAttachmentItem>, (String) -> Unit) -> Unit = { _, _, _, _, _ -> },
+    onAiSummarizePdf: (LearningMaterialEntity) -> Unit = {},
+    onNavigateToScanner: () -> Unit = {},
     onClearAiState: () -> Unit
 ) {
     BackHandler { onBack() }
@@ -144,6 +186,7 @@ fun DocsCollegeBlockScreen(
         mutableStateOf(selectedWorksheet?.editableContent.orEmpty())
     }
     var blockText by remember { mutableStateOf(crashDraft) }
+    var blockAttachments by remember { mutableStateOf<List<AiAttachmentItem>>(emptyList()) }
     LaunchedEffect(crashDraft) {
         if (blockText.isEmpty() && crashDraft.isNotEmpty()) {
             blockText = crashDraft
@@ -156,147 +199,278 @@ fun DocsCollegeBlockScreen(
     var selectedPdfPage by remember { mutableIntStateOf(1) }
 
     Column(modifier = Modifier.fillMaxSize()) {
+        val ext = LocalSkoolzzColors.current
         SectionTopBar(
             title = "PDFs, Docs & Collegeblock",
             subtitle = "Autosave & Absturzwiederherstellung aktiv",
+            eyebrowColor = TurquoiseNeon,
             onOpenMenu = onOpenMenu,
-            onBack = onBack
+            onBack = onBack,
+            trailingAction = {
+                Skoolzz3DBadgePill("Autosave aktiv")
+            }
         )
 
-        TabRow(selectedTabIndex = selectedTab) {
-            Tab(selected = selectedTab == 0, onClick = { selectedTab = 0 }, text = { Text("Arbeitsblätter") })
-            Tab(selected = selectedTab == 1, onClick = { selectedTab = 1 }, text = { Text("Collegeblock") })
-            Tab(selected = selectedTab == 2, onClick = { selectedTab = 2 }, text = { Text("PDFs") })
-        }
+        PillSegmentedTabs(
+            tabs = listOf("Arbeitsblätter", "Collegeblock", "PDFs"),
+            selectedIndex = selectedTab,
+            onSelect = { selectedTab = it }
+        )
 
         LazyColumn(
-            modifier = Modifier.fillMaxSize().padding(horizontal = 14.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+            modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
             item { Spacer(Modifier.height(4.dp)) }
 
             if (selectedTab == 0) {
-                item {
-                    Text(
-                        "Original & digitale Lösung nebeneinander • Doppeltipp auf Abbildung startet KI-Bildanalyse",
-                        style = MaterialTheme.typography.labelMedium,
-                        color = TurquoiseNeon
-                    )
-                }
-
                 if (aiState !is AiUiState.Idle) {
                     item { AiOutputBannerCard(aiState = aiState, onDismiss = onClearAiState) }
                 }
 
+                // Side-by-side 2-column grid matching pdfs_docs_collegeblock_hell_freundlich.html (7:5 ratio)
                 item {
-                    NeonGlassCard(accentColor = VioletAccent) {
-                        Text("Anatomische Abbildung (Doppeltippen für KI-Erklärung)", style = MaterialTheme.typography.labelMedium, color = VioletAccent)
-                        Spacer(Modifier.height(6.dp))
-                        Image(
-                            painter = painterResource(id = R.drawable.img_anatomy_heart_1796644912426),
-                            contentDescription = "Anatomische Herz-Kreislauf-Abbildung",
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(180.dp)
-                                .clip(RoundedCornerShape(16.dp))
-                                .combinedClickable(
-                                    onClick = {},
-                                    onDoubleClick = onDoubleTapAnatomyImage
-                                )
-                                .testTag("anatomy_double_tap_image"),
-                            contentScale = ContentScale.Crop
-                        )
-                    }
-                }
-
-                selectedWorksheet?.let { ws ->
-                    item {
-                        var decryptedScanBmp by remember(ws.imageUri) { mutableStateOf<Bitmap?>(null) }
-                        LaunchedEffect(ws.imageUri) {
-                            if (ws.imageUri.endsWith(".enc", ignoreCase = true)) {
-                                decryptedScanBmp = withContext(Dispatchers.IO) {
-                                    PdfReaderHelper.loadEncryptedScanBitmap(ws.imageUri)
+                    BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
+                        val twoCols = maxWidth >= 540.dp
+                        val anatomyCard: @Composable (Modifier) -> Unit = { mod ->
+                            Skoolzz3DUnderglowCard(
+                                modifier = mod,
+                                glowColor = TurquoiseGlow,
+                                containerColor = if (ext.isDark) ext.glassSurface else LightSurfaceLow.copy(alpha = 0.88f),
+                                cornerRadius = 18.dp,
+                                elevation = 14.dp
+                            ) {
+                                Row(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    Column(modifier = Modifier.weight(1f).padding(end = 10.dp)) {
+                                        Text(
+                                            "INTERAKTIVE GRAFIK",
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = TurquoiseNeon,
+                                            fontWeight = FontWeight.Bold
+                                        )
+                                        Text(
+                                            "Anatomische Abbildung (Doppeltippen für KI-Erklärung)",
+                                            style = MaterialTheme.typography.titleMedium,
+                                            fontWeight = FontWeight.Bold
+                                        )
+                                    }
+                                    Skoolzz3DIconBadgeTile(
+                                        icon = Icons.Default.Psychology,
+                                        iconTint = TurquoiseNeon,
+                                        glowColor = TurquoiseGlow,
+                                        size = 40.dp,
+                                        cornerRadius = 12.dp,
+                                        iconSize = 20.dp
+                                    )
                                 }
-                            } else {
-                                decryptedScanBmp = null
-                            }
-                        }
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(10.dp)
-                        ) {
-                            NeonGlassCard(modifier = Modifier.weight(1f)) {
-                                Text("Original (unverändert)", style = MaterialTheme.typography.labelMedium, color = TurquoiseNeon)
-                                Spacer(Modifier.height(4.dp))
-                                Text(ws.title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                                if (decryptedScanBmp != null) {
-                                    Spacer(Modifier.height(6.dp))
+                                Spacer(Modifier.height(10.dp))
+                                HorizontalDivider(color = LightOutlineVariant.copy(alpha = 0.45f))
+                                Spacer(Modifier.height(12.dp))
+                                Surface(
+                                    shape = RoundedCornerShape(14.dp),
+                                    color = if (ext.isDark) MaterialTheme.colorScheme.surfaceVariant else Color.White,
+                                    border = BorderStroke(1.5.dp, LightOutlineVariant.copy(alpha = 0.72f)),
+                                    modifier = Modifier.shadow(6.dp, RoundedCornerShape(14.dp), ambientColor = TurquoiseGlow.copy(alpha = 0.35f), spotColor = SlateBevelShadow)
+                                ) {
                                     Image(
-                                        bitmap = decryptedScanBmp!!.asImageBitmap(),
-                                        contentDescription = "Verschlüsselt gespeichertes Scan-Bild",
-                                        modifier = Modifier.fillMaxWidth().height(120.dp).clip(RoundedCornerShape(10.dp)),
+                                        painter = painterResource(id = R.drawable.img_anatomy_heart_1796644912426),
+                                        contentDescription = "Anatomische Herz-Kreislauf-Abbildung",
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .height(214.dp)
+                                            .padding(6.dp)
+                                            .clip(RoundedCornerShape(10.dp))
+                                            .combinedClickable(
+                                                onClick = {},
+                                                onDoubleClick = onDoubleTapAnatomyImage
+                                            )
+                                            .testTag("anatomy_double_tap_image"),
                                         contentScale = ContentScale.Crop
                                     )
                                 }
-                                Spacer(Modifier.height(6.dp))
-                                Text(ws.originalContent, style = MaterialTheme.typography.bodyMedium)
-                                Spacer(Modifier.height(8.dp))
-                                OutlinedButton(onClick = { onOpenMiniWindow(ws) }) {
-                                    Icon(Icons.Default.OpenInNew, contentDescription = null, modifier = Modifier.size(16.dp))
-                                    Spacer(Modifier.width(4.dp))
-                                    Text("Mini-Fenster")
+                            }
+                        }
+
+                        val worksheetCard: @Composable (Modifier) -> Unit = { mod ->
+                            val ws = selectedWorksheet
+                            if (ws == null) {
+                                Skoolzz3DUnderglowCard(
+                                    modifier = mod,
+                                    glowColor = CobaltContainer,
+                                    containerColor = if (ext.isDark) ext.glassSurface else LightSurfaceLow.copy(alpha = 0.88f),
+                                    cornerRadius = 18.dp,
+                                    elevation = 14.dp
+                                ) {
+                                    Column(
+                                        modifier = Modifier.fillMaxWidth().padding(vertical = 24.dp, horizontal = 10.dp),
+                                        horizontalAlignment = Alignment.CenterHorizontally,
+                                        verticalArrangement = Arrangement.spacedBy(12.dp)
+                                    ) {
+                                        Skoolzz3DIconBadgeTile(
+                                            icon = Icons.Default.Description,
+                                            iconTint = CobaltPrimary,
+                                            glowColor = CobaltContainer,
+                                            size = 48.dp,
+                                            cornerRadius = 16.dp,
+                                            iconSize = 24.dp
+                                        )
+                                        Text(
+                                            "Noch keine Arbeitsblätter oder Scans (0)",
+                                            style = MaterialTheme.typography.titleMedium,
+                                            fontWeight = FontWeight.Bold,
+                                            textAlign = TextAlign.Center
+                                        )
+                                        Text(
+                                            "Scanne ein Arbeitsblatt im \$koolZZ Scanner oder erstelle eine neue Collegeblock-Seite.",
+                                            style = MaterialTheme.typography.bodyMedium,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                            textAlign = TextAlign.Center
+                                        )
+                                        Skoolzz3DPrimaryButton(onClick = onNavigateToScanner) {
+                                            Icon(Icons.Default.QrCodeScanner, contentDescription = null, tint = Color.White, modifier = Modifier.size(16.dp))
+                                            Spacer(Modifier.width(6.dp))
+                                            Text("Zum Scanner", color = Color.White, fontWeight = FontWeight.Bold)
+                                        }
+                                    }
+                                }
+                            } else {
+                                var decryptedScanBmp by remember(ws.imageUri) { mutableStateOf<Bitmap?>(null) }
+                                LaunchedEffect(ws.imageUri) {
+                                    if (ws.imageUri.endsWith(".enc", ignoreCase = true)) {
+                                        decryptedScanBmp = withContext(Dispatchers.IO) {
+                                            PdfReaderHelper.loadEncryptedScanBitmap(ws.imageUri)
+                                        }
+                                    } else {
+                                        decryptedScanBmp = null
+                                    }
+                                }
+                                Skoolzz3DUnderglowCard(
+                                    modifier = mod,
+                                    glowColor = PinkAccent,
+                                    containerColor = if (ext.isDark) ext.glassSurface else LightSurfaceLow.copy(alpha = 0.88f),
+                                    cornerRadius = 18.dp,
+                                    elevation = 14.dp
+                                ) {
+                                    Text("Original & digitale Lösung (${ws.ceCode})", style = MaterialTheme.typography.labelMedium, color = TurquoiseNeon, fontWeight = FontWeight.Bold)
+                                    Text(ws.title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                                    if (decryptedScanBmp != null) {
+                                        Spacer(Modifier.height(6.dp))
+                                        Image(
+                                            bitmap = decryptedScanBmp!!.asImageBitmap(),
+                                            contentDescription = "Verschlüsselt gespeichertes Scan-Bild",
+                                            modifier = Modifier.fillMaxWidth().height(110.dp).clip(RoundedCornerShape(10.dp)),
+                                            contentScale = ContentScale.Crop
+                                        )
+                                    }
+                                    Spacer(Modifier.height(6.dp))
+                                    Text(ws.originalContent, style = MaterialTheme.typography.bodySmall, maxLines = 4)
+                                    Spacer(Modifier.height(8.dp))
+                                    Skoolzz3DTextField(
+                                        value = digitalSolution,
+                                        onValueChange = {
+                                            digitalSolution = it
+                                            onUpdateMaterial(ws, it)
+                                        },
+                                        label = "Digitale Lösung (Autosave)",
+                                        singleLine = false,
+                                        minLines = 3,
+                                        modifier = Modifier.fillMaxWidth()
+                                    )
+                                    Spacer(Modifier.height(10.dp))
+                                    Skoolzz3DSecondaryButton(onClick = { onOpenMiniWindow(ws) }) {
+                                        Icon(Icons.Default.OpenInNew, contentDescription = null, tint = CobaltPrimary, modifier = Modifier.size(16.dp))
+                                        Spacer(Modifier.width(4.dp))
+                                        Text("Mini-Fenster", fontWeight = FontWeight.Bold)
+                                    }
                                 }
                             }
-                            NeonGlassCard(modifier = Modifier.weight(1f), accentColor = PinkAccent) {
-                                Text("Digitale Lösung (Autosave)", style = MaterialTheme.typography.labelMedium, color = PinkAccent)
-                                Spacer(Modifier.height(6.dp))
-                                OutlinedTextField(
-                                    value = digitalSolution,
-                                    onValueChange = {
-                                        digitalSolution = it
-                                        onUpdateMaterial(ws, it)
-                                    },
-                                    modifier = Modifier.fillMaxWidth(),
-                                    minLines = 5,
-                                    label = { Text("Lösung eintragen") }
-                                )
+                        }
+
+                        if (twoCols) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min),
+                                horizontalArrangement = Arrangement.spacedBy(14.dp)
+                            ) {
+                                anatomyCard(Modifier.weight(0.58f).fillMaxHeight())
+                                worksheetCard(Modifier.weight(0.42f).fillMaxHeight())
+                            }
+                        } else {
+                            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                                anatomyCard(Modifier.fillMaxWidth())
+                                worksheetCard(Modifier.fillMaxWidth())
                             }
                         }
                     }
-                } ?: item {
-                    NeonGlassCard {
-                        Text("Noch keine Arbeitsblätter oder Scans (0)", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
-                        Spacer(Modifier.height(4.dp))
-                        Text(
-                            "Nutze den Scanner oder erstelle ein Dokument im Collegeblock, um Original & digitale Lösung nebeneinander zu bearbeiten.",
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
                 }
             } else if (selectedTab == 1) {
+                if (aiState !is AiUiState.Idle) {
+                    item { AiOutputBannerCard(aiState = aiState, onDismiss = onClearAiState) }
+                }
                 item {
-                    NeonGlassCard {
-                        Text("Digitaler Collegeblock (speichert auch unvollständige Sätze sofort)", style = MaterialTheme.typography.labelMedium, color = TurquoiseNeon)
-                        Spacer(Modifier.height(8.dp))
-                        OutlinedTextField(
+                    Skoolzz3DUnderglowCard(
+                        glowColor = TurquoiseGlow,
+                        containerColor = if (ext.isDark) ext.glassSurface else LightSurfaceLow.copy(alpha = 0.88f),
+                        cornerRadius = 18.dp,
+                        elevation = 14.dp
+                    ) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Column(modifier = Modifier.weight(1f).padding(end = 8.dp)) {
+                                Text(
+                                    "Collegeblock • Neue Mitschrift (PFA 26.27b)",
+                                    style = MaterialTheme.typography.titleMedium,
+                                    fontWeight = FontWeight.Bold
+                                )
+                            }
+                            Skoolzz3DBadgePill("Autosave")
+                        }
+                        Spacer(Modifier.height(10.dp))
+                        Skoolzz3DTextField(
                             value = blockTitle,
                             onValueChange = { blockTitle = it },
-                            label = { Text("Thema / Überschrift") },
-                            placeholder = { Text("z. B. Mitschrift Pflegepraxis") },
-                            singleLine = true,
+                            label = "Thema / Überschrift",
+                            placeholder = "z. B. Mitschrift Pflegepraxis",
                             modifier = Modifier.fillMaxWidth()
                         )
-                        Spacer(Modifier.height(8.dp))
-                        OutlinedTextField(
-                            value = blockText,
-                            onValueChange = {
+                        Spacer(Modifier.height(10.dp))
+                        AiAttachmentBar(
+                            attachments = blockAttachments,
+                            onAddAttachment = { blockAttachments = blockAttachments + it },
+                            onRemoveAttachment = { id -> blockAttachments = blockAttachments.filterNot { it.id == id } },
+                            title = "Foto, Tafelbild oder Datei anhängen (KI liest aus)"
+                        )
+                        Spacer(Modifier.height(10.dp))
+                        AnimatedLinedCollegeblock(
+                            text = blockText,
+                            onTextChange = {
                                 blockText = it
                                 onSaveCrashDraft(it)
                             },
-                            label = { Text("Mitschrift (Absturz-Wiederherstellung aktiv)") },
-                            minLines = 7,
-                            modifier = Modifier.fillMaxWidth().testTag("collegeblock_input")
+                            onAiTranscribeInk = { inkBmp ->
+                                onAiExtractToCollegeblock(
+                                    blockTitle.ifBlank { "Handschrift-Mitschrift" },
+                                    blockCe.ifBlank { "Ohne CE" },
+                                    blockText,
+                                    listOf(
+                                        AiAttachmentItem(
+                                            displayName = "Handschrift-Seite.png",
+                                            mimeType = "image/png",
+                                            bitmap = inkBmp
+                                        )
+                                    )
+                                ) { extractedNote ->
+                                    val updated = if (blockText.isBlank()) extractedNote else "$blockText\n\n$extractedNote"
+                                    blockText = updated
+                                    onSaveCrashDraft(updated)
+                                }
+                            }
                         )
                         if (ceFolders.isNotEmpty()) {
                             Spacer(Modifier.height(8.dp))
@@ -311,48 +485,97 @@ fun DocsCollegeBlockScreen(
                                 }
                             }
                         }
-                        Spacer(Modifier.height(10.dp))
-                        Button(
-                            enabled = blockText.isNotBlank(),
-                            onClick = {
-                                onCreateNoteOrWorksheet(
-                                    blockTitle.ifBlank { "Collegeblock-Notiz" },
-                                    blockCe.ifBlank { "Ohne CE" },
-                                    MaterialCategory.COLLEGEBLOCK,
-                                    blockText,
-                                    blockText
-                                )
-                                onSaveCrashDraft("")
-                                blockText = ""
-                            }
+                        Spacer(Modifier.height(12.dp))
+                        FlowRow(
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
-                            Icon(Icons.Default.Save, contentDescription = null, modifier = Modifier.size(16.dp))
-                            Spacer(Modifier.width(6.dp))
-                            Text(if (blockCe.isBlank()) "Lokal ablegen" else "Im CE-Ordner ablegen")
+                            Skoolzz3DSecondaryButton(
+                                enabled = blockAttachments.isNotEmpty() || blockText.isNotBlank(),
+                                onClick = {
+                                    onAiExtractToCollegeblock(
+                                        blockTitle,
+                                        blockCe.ifBlank { "Ohne CE" },
+                                        blockText,
+                                        blockAttachments
+                                    ) { extractedNote ->
+                                        val updated = if (blockText.isBlank()) extractedNote else "$blockText\n\n$extractedNote"
+                                        blockText = updated
+                                        onSaveCrashDraft(updated)
+                                    }
+                                },
+                                modifier = Modifier.testTag("collegeblock_ai_extract_button")
+                            ) {
+                                Icon(Icons.Default.AutoAwesome, contentDescription = null, tint = CobaltPrimary, modifier = Modifier.size(16.dp))
+                                Spacer(Modifier.width(6.dp))
+                                Text("Per KI auslesen & einfügen", fontWeight = FontWeight.Bold)
+                            }
+                            Skoolzz3DPrimaryButton(
+                                enabled = blockText.isNotBlank(),
+                                onClick = {
+                                    onCreateNoteOrWorksheet(
+                                        blockTitle.ifBlank { "Collegeblock-Notiz" },
+                                        blockCe.ifBlank { "Ohne CE" },
+                                        MaterialCategory.COLLEGEBLOCK,
+                                        blockText,
+                                        blockText
+                                    )
+                                    onSaveCrashDraft("")
+                                    blockText = ""
+                                }
+                            ) {
+                                Icon(Icons.Default.Save, contentDescription = null, tint = Color.White, modifier = Modifier.size(16.dp))
+                                Spacer(Modifier.width(6.dp))
+                                Text(if (blockCe.isBlank()) "Lokal ablegen" else "Im CE-Ordner ablegen", color = Color.White, fontWeight = FontWeight.Bold)
+                            }
                         }
                     }
                 }
             } else {
+                if (aiState !is AiUiState.Idle) {
+                    item { AiOutputBannerCard(aiState = aiState, onDismiss = onClearAiState) }
+                }
                 item {
-                    Button(
+                    Skoolzz3DPrimaryButton(
                         onClick = { pdfPickerLauncher.launch(arrayOf("application/pdf")) },
                         modifier = Modifier.fillMaxWidth().testTag("import_pdf_button")
                     ) {
-                        Icon(Icons.Default.PictureAsPdf, contentDescription = null, modifier = Modifier.size(16.dp))
+                        Icon(Icons.Default.PictureAsPdf, contentDescription = null, tint = Color.White, modifier = Modifier.size(16.dp))
                         Spacer(Modifier.width(6.dp))
-                        Text("PDF importieren (Dokumentauswahl)")
+                        Text("PDF importieren (Dokumentauswahl)", color = Color.White, fontWeight = FontWeight.Bold)
                     }
                 }
                 item {
-                    NeonGlassCard {
-                        Text("PDF-Einzelseiten-Ablage & Renderer", style = MaterialTheme.typography.labelMedium, color = TurquoiseNeon)
-                        Spacer(Modifier.height(6.dp))
+                    Skoolzz3DUnderglowCard(
+                        glowColor = CobaltContainer,
+                        containerColor = if (ext.isDark) ext.glassSurface else LightSurfaceLow.copy(alpha = 0.88f),
+                        cornerRadius = 18.dp,
+                        elevation = 14.dp
+                    ) {
+                        Text("PDF-Einzelseiten-Ablage & Renderer", style = MaterialTheme.typography.labelMedium, color = TurquoiseNeon, fontWeight = FontWeight.Bold)
+                        Spacer(Modifier.height(8.dp))
                         if (pdfs.isEmpty()) {
-                            Text(
-                                "Noch keine PDFs importiert (0). Wähle oben eine PDF-Datei aus, um Seiten anzuzeigen, Volltext zu durchsuchen oder einzelne Seiten abzulegen.",
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
+                            Column(
+                                modifier = Modifier.fillMaxWidth().padding(vertical = 12.dp),
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                Skoolzz3DIconBadgeTile(
+                                    icon = Icons.Default.PictureAsPdf,
+                                    iconTint = AmberTertiary,
+                                    glowColor = WarningAmber,
+                                    size = 48.dp,
+                                    cornerRadius = 16.dp,
+                                    iconSize = 24.dp
+                                )
+                                Text("Noch keine PDF-Dokumente (0)", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                                Text(
+                                    "Wähle oben eine PDF-Datei aus, um Seiten anzuzeigen, Volltext zu durchsuchen oder einzelne Seiten abzulegen.",
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    textAlign = TextAlign.Center
+                                )
+                            }
                         }
                         pdfs.forEach { pdf ->
                             val safePage = selectedPdfPage.coerceIn(1, pdf.totalPages.coerceAtLeast(1))
@@ -379,10 +602,15 @@ fun DocsCollegeBlockScreen(
                                 Text(pdf.originalContent, style = MaterialTheme.typography.bodyMedium)
                                 Spacer(Modifier.height(8.dp))
                             }
-                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                OutlinedButton(onClick = { selectedPdfPage = (safePage - 1).coerceAtLeast(1) }) { Text("Vorherige") }
-                                OutlinedButton(onClick = { selectedPdfPage = (safePage + 1).coerceAtMost(pdf.totalPages.coerceAtLeast(1)) }) { Text("Nächste") }
-                                FilledTonalButton(onClick = {
+                            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                                Skoolzz3DSecondaryButton(onClick = { selectedPdfPage = (safePage - 1).coerceAtLeast(1) }) { Text("Vorherige", fontWeight = FontWeight.Bold) }
+                                Skoolzz3DSecondaryButton(onClick = { selectedPdfPage = (safePage + 1).coerceAtMost(pdf.totalPages.coerceAtLeast(1)) }) { Text("Nächste", fontWeight = FontWeight.Bold) }
+                                Skoolzz3DSecondaryButton(onClick = { onAiSummarizePdf(pdf) }) {
+                                    Icon(Icons.Default.AutoAwesome, contentDescription = null, tint = CobaltPrimary, modifier = Modifier.size(15.dp))
+                                    Spacer(Modifier.width(4.dp))
+                                    Text("Per KI auslesen", fontWeight = FontWeight.Bold)
+                                }
+                                Skoolzz3DPrimaryButton(onClick = {
                                     onCreateNoteOrWorksheet(
                                         "${pdf.title} (S. $safePage)",
                                         pdf.ceCode,
@@ -391,7 +619,7 @@ fun DocsCollegeBlockScreen(
                                         "Einzeln gespeicherte PDF-Seite $safePage"
                                     )
                                 }) {
-                                    Text("Seite $safePage speichern")
+                                    Text("Seite $safePage speichern", color = Color.White, fontWeight = FontWeight.Bold)
                                 }
                             }
                             Spacer(Modifier.height(12.dp))
@@ -555,21 +783,44 @@ fun ScannerScreen(
     }
 
     Column(modifier = Modifier.fillMaxSize()) {
+        val ext = LocalSkoolzzColors.current
         SectionTopBar(
             title = "\$koolZZ Scanner",
             subtitle = "Offline-Erfassung & KI-Prüfung (bleibt nach Scan geöffnet)",
+            eyebrowColor = CobaltPrimary,
             onOpenMenu = onOpenMenu,
-            onBack = onBack
+            onBack = onBack,
+            trailingAction = {
+                Skoolzz3DBadgePill("Offline ML-Kit bereit")
+            }
         )
 
-        LazyColumn(
-            modifier = Modifier.fillMaxSize().padding(horizontal = 14.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
-        ) {
-            item {
-                NeonGlassCard {
-                    Text("1. Live-Scanner (CameraX + Offline ML-Kit OCR/QR)", style = MaterialTheme.typography.labelMedium, color = TurquoiseNeon)
-                    Spacer(Modifier.height(8.dp))
+        val captureCard: @Composable (Modifier) -> Unit = { mod ->
+            Column(modifier = mod, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Skoolzz3DUnderglowCard(
+                    glowColor = TurquoiseGlow,
+                    containerColor = if (ext.isDark) ext.glassSurface else LightSurfaceLow.copy(alpha = 0.88f),
+                    cornerRadius = 18.dp,
+                    elevation = 14.dp
+                ) {
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Skoolzz3DIconBadgeTile(
+                            icon = Icons.Default.PhotoCamera,
+                            iconTint = TurquoiseNeon,
+                            glowColor = TurquoiseGlow,
+                            size = 40.dp,
+                            cornerRadius = 12.dp,
+                            iconSize = 20.dp
+                        )
+                        Column {
+                            Text("SCHRITT 1", style = MaterialTheme.typography.labelSmall, color = TurquoiseNeon, fontWeight = FontWeight.Bold)
+                            Text("1. Live-Scanner (CameraX + Offline ML-Kit OCR/QR)", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                        }
+                    }
+                    Spacer(Modifier.height(12.dp))
                     if (showLiveCamera) {
                         CameraXLiveScannerPreview(
                             onCaptured = { bmp ->
@@ -581,10 +832,53 @@ fun ScannerScreen(
                                 showLiveCamera = false
                             }
                         )
-                        Spacer(Modifier.height(8.dp))
+                        Spacer(Modifier.height(12.dp))
+                    } else {
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(186.dp)
+                                .shadow(4.dp, RoundedCornerShape(14.dp), ambientColor = CobaltContainer.copy(alpha = 0.25f), spotColor = SlateBevelShadow)
+                                .clip(RoundedCornerShape(14.dp))
+                                .background(if (ext.isDark) MaterialTheme.colorScheme.surfaceVariant else Color(0xF5FFFFFF)),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            val strokeColor = CobaltContainer.copy(alpha = 0.55f)
+                            ComposeCanvas(modifier = Modifier.fillMaxSize()) {
+                                drawRoundRect(
+                                    color = strokeColor,
+                                    cornerRadius = CornerRadius(14.dp.toPx(), 14.dp.toPx()),
+                                    style = Stroke(
+                                        width = 1.8.dp.toPx(),
+                                        pathEffect = PathEffect.dashPathEffect(floatArrayOf(14f, 10f), 0f)
+                                    )
+                                )
+                            }
+                            Column(
+                                horizontalAlignment = Alignment.CenterHorizontally,
+                                verticalArrangement = Arrangement.spacedBy(10.dp),
+                                modifier = Modifier.padding(16.dp)
+                            ) {
+                                Skoolzz3DIconBadgeTile(
+                                    icon = Icons.Default.CenterFocusStrong,
+                                    iconTint = CobaltPrimary,
+                                    glowColor = CobaltContainer,
+                                    size = 48.dp,
+                                    cornerRadius = 16.dp,
+                                    iconSize = 24.dp
+                                )
+                                Text(
+                                    "Arbeitsblatt, Tafelbild oder QR-Code vor die Kamera halten oder Datei importieren.",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    textAlign = TextAlign.Center
+                                )
+                            }
+                        }
+                        Spacer(Modifier.height(12.dp))
                     }
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
-                        Button(
+                        Skoolzz3DPrimaryButton(
                             onClick = {
                                 if (ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) {
                                     showLiveCamera = !showLiveCamera
@@ -592,23 +886,25 @@ fun ScannerScreen(
                                     cameraPermLauncher.launch(Manifest.permission.CAMERA)
                                 }
                             },
+                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 9.dp),
                             modifier = Modifier.weight(1f).testTag("scanner_camera_button")
                         ) {
-                            Icon(Icons.Default.AddAPhoto, contentDescription = null, modifier = Modifier.size(16.dp))
-                            Spacer(Modifier.width(6.dp))
-                            Text(if (showLiveCamera) "Kamera zu" else "CameraX")
+                            Icon(Icons.Default.AddAPhoto, contentDescription = null, tint = Color.White, modifier = Modifier.size(15.dp))
+                            Spacer(Modifier.width(4.dp))
+                            Text(if (showLiveCamera) "Kamera zu" else "CameraX", color = Color.White, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
                         }
-                        FilledTonalButton(
+                        Skoolzz3DSecondaryButton(
                             onClick = {
                                 photoPickerLauncher.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly))
                             },
+                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 9.dp),
                             modifier = Modifier.weight(1f).testTag("scanner_gallery_button")
                         ) {
-                            Icon(Icons.Default.PhotoLibrary, contentDescription = null, modifier = Modifier.size(16.dp))
-                            Spacer(Modifier.width(6.dp))
-                            Text("Foto-Picker")
+                            Icon(Icons.Default.PhotoLibrary, contentDescription = null, tint = CobaltPrimary, modifier = Modifier.size(15.dp))
+                            Spacer(Modifier.width(4.dp))
+                            Text("Foto-Picker", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
                         }
-                        OutlinedButton(
+                        Skoolzz3DSecondaryButton(
                             onClick = {
                                 if (ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED) {
                                     cameraLauncher.launch(null)
@@ -616,25 +912,26 @@ fun ScannerScreen(
                                     val sample = BitmapFactory.decodeResource(context.resources, R.drawable.img_anatomy_heart_1796644912426)
                                     if (sample != null) processNewScanBitmap(sample)
                                 }
-                            }
+                            },
+                            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 9.dp),
+                            modifier = Modifier.weight(1f)
                         ) {
-                            Text("Schnellfoto")
+                            Text("Schnellfoto", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
                         }
                     }
                 }
-            }
 
-            if (pages.isNotEmpty()) {
-                item {
-                    NeonGlassCard {
-                        Text("2. Vorschau & Seitenreihenfolge (${pages.size} Seiten)", style = MaterialTheme.typography.labelMedium, color = TurquoiseNeon)
+                if (pages.isNotEmpty()) {
+                    Skoolzz3DUnderglowCard(glowColor = CobaltContainer, cornerRadius = 18.dp) {
+                        Text("2. Vorschau & Seitenreihenfolge (${pages.size} Seiten)", style = MaterialTheme.typography.labelMedium, color = TurquoiseNeon, fontWeight = FontWeight.Bold)
                         Spacer(Modifier.height(8.dp))
                         LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                             itemsIndexed(pages, key = { _, item -> item.id }) { idx, page ->
                                 Surface(
                                     shape = RoundedCornerShape(16.dp),
-                                    border = BorderStroke(1.dp, if (page.qualityWarning != null) PinkAccent else MaterialTheme.colorScheme.primary),
-                                    color = MaterialTheme.colorScheme.surfaceVariant
+                                    border = BorderStroke(1.5.dp, if (page.qualityWarning != null) PinkAccent else CobaltPrimary),
+                                    color = MaterialTheme.colorScheme.surfaceVariant,
+                                    shadowElevation = 6.dp
                                 ) {
                                     Column(modifier = Modifier.padding(8.dp).width(140.dp)) {
                                         Image(
@@ -719,49 +1016,49 @@ fun ScannerScreen(
                                 }
                             }
                         }
-                        Spacer(Modifier.height(8.dp))
-                        Button(
+                        Spacer(Modifier.height(10.dp))
+                        Skoolzz3DPrimaryButton(
                             onClick = { onRunAiScanAnalysis(pages.firstOrNull()?.bitmap, ocrNotes) },
                             modifier = Modifier.fillMaxWidth()
                         ) {
-                            Icon(Icons.Default.AutoAwesome, contentDescription = null, modifier = Modifier.size(16.dp))
+                            Icon(Icons.Default.AutoAwesome, contentDescription = null, tint = Color.White, modifier = Modifier.size(16.dp))
                             Spacer(Modifier.width(6.dp))
-                            Text("KI-OCR & CE-Zuordnung prüfen")
+                            Text("KI-OCR & CE-Zuordnung prüfen", color = Color.White, fontWeight = FontWeight.Bold)
                         }
                     }
                 }
             }
+        }
 
-            if (aiState !is AiUiState.Idle) {
-                item { AiOutputBannerCard(aiState = aiState, onDismiss = onClearAiState) }
-            }
+        val detailsCard: @Composable (Modifier) -> Unit = { mod ->
+            Column(modifier = mod, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                if (aiState !is AiUiState.Idle) {
+                    AiOutputBannerCard(aiState = aiState, onDismiss = onClearAiState)
+                }
 
-            if (qrDetectedLink.isNotBlank()) {
-                item {
-                    NeonGlassCard(accentColor = VioletAccent) {
+                if (qrDetectedLink.isNotBlank()) {
+                    Skoolzz3DUnderglowCard(glowColor = CobaltContainer, cornerRadius = 18.dp) {
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
-                                Icon(Icons.Default.QrCode2, contentDescription = null, tint = VioletAccent)
+                                Icon(Icons.Default.QrCode2, contentDescription = null, tint = CobaltPrimary)
                                 Spacer(Modifier.width(8.dp))
                                 Text("QR (nicht im Dok. gespeichert): $qrDetectedLink", style = MaterialTheme.typography.bodyMedium)
                             }
-                            OutlinedButton(onClick = {
+                            Skoolzz3DSecondaryButton(onClick = {
                                 val firstTarget = qrDetectedLink.substringBefore(" | ").trim()
                                 runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(firstTarget))) }
-                            }) { Text("Öffnen") }
+                            }) { Text("Öffnen", fontWeight = FontWeight.Bold) }
                         }
                     }
                 }
-            }
 
-            if (ocrHeadings.isNotEmpty()) {
-                item {
-                    NeonGlassCard {
-                        Text("Erkannte Überschriften (Tippen übernimmt Titel):", style = MaterialTheme.typography.labelSmall, color = VioletAccent)
+                if (ocrHeadings.isNotEmpty()) {
+                    Skoolzz3DUnderglowCard(glowColor = CobaltContainer, cornerRadius = 18.dp) {
+                        Text("Erkannte Überschriften (Tippen übernimmt Titel):", style = MaterialTheme.typography.labelSmall, color = CobaltPrimary, fontWeight = FontWeight.Bold)
                         Spacer(Modifier.height(4.dp))
                         FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                             ocrHeadings.forEach { heading ->
@@ -774,23 +1071,49 @@ fun ScannerScreen(
                         }
                     }
                 }
-            }
 
-            item {
-                NeonGlassCard {
-                    Text("3. Dokumentdetails & Zuordnung", style = MaterialTheme.typography.labelMedium, color = TurquoiseNeon)
-                    Spacer(Modifier.height(8.dp))
-                    OutlinedTextField(
-                        value = docTitle,
-                        onValueChange = { docTitle = it },
-                        label = { Text("Dokumentname") },
-                        placeholder = { Text("z. B. Arbeitsblatt") },
-                        singleLine = true,
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                    Spacer(Modifier.height(8.dp))
-                    Text("Eigene Mappe / CE-Zuordnung (erst nach Mappen-Erstellung):", style = MaterialTheme.typography.labelSmall)
+                Skoolzz3DUnderglowCard(
+                    glowColor = WarningAmber,
+                    containerColor = if (ext.isDark) ext.glassSurface else LightSurfaceLow.copy(alpha = 0.88f),
+                    cornerRadius = 18.dp,
+                    elevation = 14.dp
+                ) {
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Skoolzz3DIconBadgeTile(
+                            icon = Icons.Default.FactCheck,
+                            iconTint = AmberTertiary,
+                            glowColor = WarningAmber,
+                            size = 40.dp,
+                            cornerRadius = 12.dp,
+                            iconSize = 20.dp
+                        )
+                        Column {
+                            Text("SCHRITT 3", style = MaterialTheme.typography.labelSmall, color = AmberTertiary, fontWeight = FontWeight.Bold)
+                            Text("3. Dokumentdetails & Zuordnung", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                        }
+                    }
+                    Spacer(Modifier.height(12.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
+                        Skoolzz3DTextField(
+                            value = docTitle,
+                            onValueChange = { docTitle = it },
+                            label = "Dokumentname",
+                            placeholder = "z. B. Arbeitsblatt",
+                            modifier = Modifier.weight(1f)
+                        )
+                        Skoolzz3DTextField(
+                            value = selectedCe,
+                            onValueChange = { selectedCe = it },
+                            label = "CE / Mappe (optional)",
+                            placeholder = "eigene Mappe",
+                            modifier = Modifier.weight(1f)
+                        )
+                    }
                     if (ceFolders.isNotEmpty()) {
+                        Spacer(Modifier.height(8.dp))
                         FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                             ceFolders.forEach { folder ->
                                 val label = "${folder.ceCode} • ${folder.subjectName}"
@@ -801,31 +1124,43 @@ fun ScannerScreen(
                                 )
                             }
                         }
-                        Spacer(Modifier.height(6.dp))
                     }
-                    OutlinedTextField(
-                        value = selectedCe,
-                        onValueChange = { selectedCe = it },
-                        label = { Text("CE / Mappe (optional)") },
-                        placeholder = { Text("z. B. eigene Mappe oder leer lassen") },
-                        singleLine = true,
-                        modifier = Modifier.fillMaxWidth()
-                    )
-                    Spacer(Modifier.height(8.dp))
-                    OutlinedTextField(
+                    Spacer(Modifier.height(10.dp))
+                    Skoolzz3DTextField(
                         value = ocrNotes,
                         onValueChange = { ocrNotes = it },
-                        label = { Text("Korrigierter OCR-Text (Original bleibt unverändert)") },
-                        minLines = 3,
+                        label = "Korrigierter OCR-Text (Original bleibt unverändert)",
+                        placeholder = "Erkannter Text erscheint hier zur Prüfung und KI-Korrektur...",
+                        singleLine = false,
+                        minLines = 4,
                         modifier = Modifier.fillMaxWidth()
                     )
                     if (uncertainWords.isNotBlank()) {
                         Spacer(Modifier.height(4.dp))
                         Text("Unsichere Fachbegriffe prüfen: $uncertainWords", style = MaterialTheme.typography.labelSmall, color = PinkAccent)
                     }
-                    Spacer(Modifier.height(10.dp))
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Button(
+                    Spacer(Modifier.height(12.dp))
+                    Row(horizontalArrangement = Arrangement.End, modifier = Modifier.fillMaxWidth()) {
+                        Skoolzz3DSecondaryButton(
+                            onClick = {
+                                val file = exportScanPdf(context, docTitle, ocrNotes, pages.map { it.bitmap })
+                                if (file != null) {
+                                    val uri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file)
+                                    val shareIntent = Intent(Intent.ACTION_SEND).apply {
+                                        type = "application/pdf"
+                                        putExtra(Intent.EXTRA_STREAM, uri)
+                                        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                                    }
+                                    context.startActivity(Intent.createChooser(shareIntent, "Scan als PDF exportieren"))
+                                }
+                            }
+                        ) {
+                            Icon(Icons.Default.PictureAsPdf, contentDescription = null, tint = AmberTertiary, modifier = Modifier.size(16.dp))
+                            Spacer(Modifier.width(5.dp))
+                            Text("PDF", fontWeight = FontWeight.Bold)
+                        }
+                        Spacer(Modifier.width(10.dp))
+                        Skoolzz3DPrimaryButton(
                             onClick = {
                                 if (Build.VERSION.SDK_INT >= 33 &&
                                     ContextCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
@@ -844,29 +1179,11 @@ fun ScannerScreen(
                                     exportMessage = "Lokal gespeichert & Benachrichtigung gesendet. Scanner bleibt geöffnet."
                                 }
                             },
-                            modifier = Modifier.weight(1f).testTag("scanner_save_button")
+                            modifier = Modifier.testTag("scanner_save_button")
                         ) {
-                            Icon(Icons.Default.Check, contentDescription = null, modifier = Modifier.size(16.dp))
+                            Icon(Icons.Default.Check, contentDescription = null, tint = Color.White, modifier = Modifier.size(16.dp))
                             Spacer(Modifier.width(6.dp))
-                            Text("Speichern")
-                        }
-                        OutlinedButton(
-                            onClick = {
-                                val file = exportScanPdf(context, docTitle, ocrNotes, pages.map { it.bitmap })
-                                if (file != null) {
-                                    val uri = FileProvider.getUriForFile(context, "${context.packageName}.fileprovider", file)
-                                    val shareIntent = Intent(Intent.ACTION_SEND).apply {
-                                        type = "application/pdf"
-                                        putExtra(Intent.EXTRA_STREAM, uri)
-                                        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                                    }
-                                    context.startActivity(Intent.createChooser(shareIntent, "Scan als PDF exportieren"))
-                                }
-                            }
-                        ) {
-                            Icon(Icons.Default.PictureAsPdf, contentDescription = null, modifier = Modifier.size(16.dp))
-                            Spacer(Modifier.width(4.dp))
-                            Text("PDF")
+                            Text("Speichern", color = Color.White, fontWeight = FontWeight.Bold)
                         }
                     }
                     if (exportMessage != null) {
@@ -875,7 +1192,31 @@ fun ScannerScreen(
                     }
                 }
             }
-            item { Spacer(Modifier.height(24.dp)) }
+        }
+
+        BoxWithConstraints(modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp, vertical = 10.dp)) {
+            val splitColumns = maxWidth >= 560.dp
+            LazyColumn(
+                modifier = Modifier.fillMaxSize(),
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                if (splitColumns) {
+                    item {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(14.dp),
+                            verticalAlignment = Alignment.Top
+                        ) {
+                            captureCard(Modifier.weight(0.43f))
+                            detailsCard(Modifier.weight(0.57f))
+                        }
+                    }
+                } else {
+                    item { captureCard(Modifier.fillMaxWidth()) }
+                    item { detailsCard(Modifier.fillMaxWidth()) }
+                }
+                item { Spacer(Modifier.height(24.dp)) }
+            }
         }
     }
 }

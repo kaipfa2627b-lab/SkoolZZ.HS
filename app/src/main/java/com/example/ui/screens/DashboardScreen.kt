@@ -20,6 +20,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
@@ -27,34 +28,35 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.MenuBook
+import androidx.compose.material.icons.filled.Apps
 import androidx.compose.material.icons.filled.ArrowDownward
 import androidx.compose.material.icons.filled.ArrowUpward
 import androidx.compose.material.icons.filled.AssignmentTurnedIn
+import androidx.compose.material.icons.filled.Build
 import androidx.compose.material.icons.filled.CalendarMonth
+import androidx.compose.material.icons.filled.CalendarToday
 import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Checklist
 import androidx.compose.material.icons.filled.Coffee
-import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.DocumentScanner
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.EditNote
-import androidx.compose.material.icons.filled.FolderSpecial
+import androidx.compose.material.icons.filled.FolderOpen
 import androidx.compose.material.icons.filled.GroupWork
 import androidx.compose.material.icons.filled.Lock
-import androidx.compose.material.icons.filled.Menu
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.RestartAlt
 import androidx.compose.material.icons.filled.Search
-import androidx.compose.material.icons.filled.Slideshow
+import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.filled.Style
 import androidx.compose.material.icons.filled.SwapHoriz
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -67,6 +69,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
@@ -85,7 +89,15 @@ import com.example.data.preferences.DashboardTileLayout
 import com.example.data.preferences.UserSettingsState
 import com.example.ui.AppSection
 import com.example.ui.SystemStatusInfo
-import com.example.ui.components.NeonGlassCard
+import com.example.ui.components.OsAppLaunchEntry
+import com.example.ui.components.Skoolzz3DBadgePill
+import com.example.ui.components.Skoolzz3DIconBadgeTile
+import com.example.ui.components.Skoolzz3DPrimaryButton
+import com.example.ui.components.Skoolzz3DSecondaryButton
+import com.example.ui.components.SkoolzzOsAppIcon
+import com.example.ui.components.SkoolzzOsAppsList
+import com.example.ui.components.skoolzzUnderglow
+import com.example.ui.theme.AlataFamily
 import com.example.ui.theme.AmberTertiary
 import com.example.ui.theme.CobaltContainer
 import com.example.ui.theme.CobaltPrimary
@@ -93,7 +105,12 @@ import com.example.ui.theme.LightOutlineVariant
 import com.example.ui.theme.LightSurfaceLow
 import com.example.ui.theme.LocalSkoolzzColors
 import com.example.ui.theme.PinkAccent
+import com.example.ui.theme.SkyCyan
+import com.example.ui.theme.SlateBevelShadow
+import com.example.ui.theme.SourceCodeProFamily
+import com.example.ui.theme.TurquoiseGlow
 import com.example.ui.theme.TurquoiseNeon
+import com.example.ui.theme.WarningAmber
 import java.text.SimpleDateFormat
 import java.util.Calendar
 import java.util.Date
@@ -131,10 +148,10 @@ fun DashboardScreen(
             title = { Text("Standardlayout wiederherstellen?") },
             text = { Text("Nur die Dashboard-Anordnung wird auf das Standardlayout zurückgesetzt. Alle Lerninhalte bleiben unverändert.") },
             confirmButton = {
-                Button(onClick = {
+                Skoolzz3DPrimaryButton(onClick = {
                     onResetLayout()
                     showResetConfirm = false
-                }) { Text("Zurücksetzen") }
+                }) { Text("Zurücksetzen", color = Color.White, fontWeight = FontWeight.Bold) }
             },
             dismissButton = {
                 TextButton(onClick = { showResetConfirm = false }) { Text("Abbrechen") }
@@ -145,135 +162,141 @@ fun DashboardScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .padding(horizontal = 14.dp)
+            .padding(horizontal = 16.dp)
     ) {
-        // Fixed Top Header + Central Search Bar (exclusively on Dashboard!)
+        // Raised 3D Quick-Control Strip (School Mode, NPC Mode, Edit Layout)
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(top = 4.dp, bottom = 10.dp),
+                .padding(top = 6.dp, bottom = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
+            horizontalArrangement = Arrangement.End
         ) {
-            Surface(
-                shape = RoundedCornerShape(14.dp),
-                color = if (ext.isDark) ext.glassSurface else Color.White.copy(alpha = 0.88f),
-                border = BorderStroke(1.dp, if (ext.isDark) ext.neonBorder else LightOutlineVariant.copy(alpha = 0.6f)),
-                shadowElevation = if (ext.isDark) 0.dp else 4.dp
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                IconButton(
-                    onClick = onOpenMenu,
-                    modifier = Modifier
-                        .minimumInteractiveComponentSize()
-                        .testTag("menu_button")
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.Menu,
-                        contentDescription = "Menü öffnen",
-                        tint = MaterialTheme.colorScheme.primary
-                    )
-                }
-            }
-
-            // Pinned Search Bar (tapping opens fullscreen search modal; no voice icon per spec)
-            Surface(
-                modifier = Modifier
-                    .weight(1f)
-                    .height(48.dp)
-                    .clip(RoundedCornerShape(16.dp))
-                    .clickable(onClick = onOpenSearch)
-                    .testTag("dashboard_search_bar"),
-                shape = RoundedCornerShape(16.dp),
-                color = if (ext.isDark) ext.glassSurface else Color.White.copy(alpha = 0.90f),
-                border = BorderStroke(1.dp, if (ext.isDark) ext.neonBorder else LightOutlineVariant.copy(alpha = 0.65f)),
-                shadowElevation = if (ext.isDark) 0.dp else 4.dp
-            ) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(horizontal = 16.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.Search,
-                        contentDescription = "Suche öffnen",
-                        tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(20.dp)
-                    )
-                    Spacer(Modifier.width(10.dp))
-                    Text(
-                        text = "Fachbuch, CE-Ordner oder Notizen durchsuchen…",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
-            }
-
-            Surface(
-                shape = RoundedCornerShape(14.dp),
-                color = if (ext.isDark) ext.glassSurface else Color.White.copy(alpha = 0.86f),
-                border = BorderStroke(1.dp, if (ext.isDark) ext.neonBorder.copy(alpha = 0.5f) else Color.White),
-                shadowElevation = if (ext.isDark) 0.dp else 3.dp
-            ) {
-                IconButton(
-                    onClick = onStartNpcMode,
-                    modifier = Modifier
-                        .minimumInteractiveComponentSize()
-                        .testTag("npc_mode_button")
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.GroupWork,
-                        contentDescription = "NPC-Hintergrundmodus starten",
-                        tint = MaterialTheme.colorScheme.secondary
-                    )
-                }
-            }
-
-            if (isEditMode) {
-                IconButton(
-                    onClick = { showResetConfirm = true },
-                    modifier = Modifier.minimumInteractiveComponentSize().testTag("reset_layout_button")
-                ) {
-                    Icon(Icons.Default.RestartAlt, contentDescription = "Standardlayout wiederherstellen", tint = PinkAccent)
-                }
-                FilledTonalButton(
-                    onClick = { onToggleEditMode(false) },
-                    modifier = Modifier.testTag("edit_done_button")
-                ) {
-                    Icon(Icons.Default.Check, contentDescription = null, modifier = Modifier.size(16.dp))
-                    Spacer(Modifier.width(4.dp))
-                    Text("Fertig")
-                }
-            } else {
                 Surface(
-                    shape = RoundedCornerShape(14.dp),
-                    color = if (ext.isDark) ext.glassSurface else Color.White.copy(alpha = 0.86f),
-                    border = BorderStroke(1.dp, if (ext.isDark) ext.neonBorder.copy(alpha = 0.5f) else Color.White),
-                    shadowElevation = if (ext.isDark) 0.dp else 3.dp
+                    shape = RoundedCornerShape(12.dp),
+                    color = if (settings.isSchoolModeActive) PinkAccent.copy(alpha = 0.16f) else if (ext.isDark) ext.glassSurface else Color.White,
+                    border = BorderStroke(
+                        1.5.dp,
+                        if (settings.isSchoolModeActive) PinkAccent else if (ext.isDark) ext.neonBorder.copy(alpha = 0.6f) else LightOutlineVariant.copy(alpha = 0.85f)
+                    ),
+                    modifier = Modifier
+                        .shadow(
+                            elevation = 6.dp,
+                            shape = RoundedCornerShape(12.dp),
+                            ambientColor = if (settings.isSchoolModeActive) PinkAccent else CobaltContainer,
+                            spotColor = SlateBevelShadow
+                        )
+                        .clip(RoundedCornerShape(12.dp))
+                        .clickable { onNavigate(AppSection.SCHULMODUS) }
+                        .testTag("school_mode_chip")
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 7.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Lock,
+                            contentDescription = null,
+                            tint = if (settings.isSchoolModeActive) PinkAccent else CobaltPrimary,
+                            modifier = Modifier.size(15.dp)
+                        )
+                        Text(
+                            text = if (settings.isSchoolModeActive) "Schulmodus aktiv" else "Schulanfang",
+                            style = MaterialTheme.typography.labelMedium,
+                            fontWeight = FontWeight.Bold,
+                            color = if (settings.isSchoolModeActive) PinkAccent else MaterialTheme.colorScheme.onSurface
+                        )
+                    }
+                }
+
+                Surface(
+                    shape = RoundedCornerShape(12.dp),
+                    color = if (ext.isDark) ext.glassSurface else Color.White,
+                    border = BorderStroke(1.5.dp, if (ext.isDark) ext.neonBorder.copy(alpha = 0.55f) else LightOutlineVariant.copy(alpha = 0.85f)),
+                    modifier = Modifier.shadow(
+                        elevation = 6.dp,
+                        shape = RoundedCornerShape(12.dp),
+                        ambientColor = TurquoiseGlow,
+                        spotColor = SlateBevelShadow
+                    )
                 ) {
                     IconButton(
-                        onClick = { onToggleEditMode(true) },
-                        modifier = Modifier.minimumInteractiveComponentSize().testTag("edit_dashboard_button")
+                        onClick = onStartNpcMode,
+                        modifier = Modifier
+                            .size(36.dp)
+                            .testTag("npc_mode_button")
                     ) {
-                        Icon(Icons.Default.Edit, contentDescription = "Dashboard bearbeiten", tint = MaterialTheme.colorScheme.primary)
+                        Icon(
+                            imageVector = Icons.Default.GroupWork,
+                            contentDescription = "NPC-Hintergrundmodus starten",
+                            tint = TurquoiseNeon,
+                            modifier = Modifier.size(18.dp)
+                        )
+                    }
+                }
+
+                if (isEditMode) {
+                    IconButton(
+                        onClick = { showResetConfirm = true },
+                        modifier = Modifier.minimumInteractiveComponentSize().testTag("reset_layout_button")
+                    ) {
+                        Icon(Icons.Default.RestartAlt, contentDescription = "Standardlayout wiederherstellen", tint = PinkAccent)
+                    }
+                    Skoolzz3DPrimaryButton(
+                        onClick = { onToggleEditMode(false) },
+                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
+                        modifier = Modifier.testTag("edit_done_button")
+                    ) {
+                        Icon(Icons.Default.Check, contentDescription = null, tint = Color.White, modifier = Modifier.size(16.dp))
+                        Spacer(Modifier.width(4.dp))
+                        Text("Fertig", color = Color.White, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
+                    }
+                } else {
+                    Surface(
+                        shape = RoundedCornerShape(12.dp),
+                        color = if (ext.isDark) ext.glassSurface else Color.White,
+                        border = BorderStroke(1.5.dp, if (ext.isDark) ext.neonBorder.copy(alpha = 0.55f) else LightOutlineVariant.copy(alpha = 0.85f)),
+                        modifier = Modifier.shadow(
+                            elevation = 6.dp,
+                            shape = RoundedCornerShape(12.dp),
+                            ambientColor = CobaltContainer,
+                            spotColor = SlateBevelShadow
+                        )
+                    ) {
+                        IconButton(
+                            onClick = { onToggleEditMode(true) },
+                            modifier = Modifier.size(36.dp).testTag("edit_dashboard_button")
+                        ) {
+                            Icon(
+                                Icons.Default.Edit,
+                                contentDescription = "Dashboard bearbeiten",
+                                tint = CobaltPrimary,
+                                modifier = Modifier.size(18.dp)
+                            )
+                        }
                     }
                 }
             }
         }
 
-        // Responsive 2x2 Desktop Widget Grid + App Icon Launcher Grid
-        BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+        // Responsive 2x2 Desktop Widget Grid + 6-Icon Floating Desktop Row (1:1 HTML parity)
+        BoxWithConstraints(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
             val isWide = maxWidth >= 600.dp
             val columns = if (isWide) 2 else 1
 
             LazyVerticalGrid(
                 columns = GridCells.Fixed(columns),
-                modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(bottom = 16.dp),
-                verticalArrangement = Arrangement.spacedBy(14.dp),
-                horizontalArrangement = Arrangement.spacedBy(14.dp)
+                modifier = Modifier
+                    .widthIn(max = 1152.dp)
+                    .fillMaxSize(),
+                contentPadding = PaddingValues(bottom = 18.dp),
+                verticalArrangement = Arrangement.spacedBy(18.dp),
+                horizontalArrangement = Arrangement.spacedBy(18.dp)
             ) {
                 settings.dashboardLayout.forEachIndexed { index, tile ->
                     val spanCount = if (isWide) tile.spanColumns.coerceIn(1, 2) else 1
@@ -298,7 +321,7 @@ fun DashboardScreen(
                                     fachbuchLastPage = settings.fachbuchLastPage,
                                     fachbuchTotalPages = settings.fachbuchTotalPages,
                                     onOpenFachbuch = { onNavigate(AppSection.FACHBUCH) },
-                                    onOpenSchoolMode = { onNavigate(AppSection.SCHULMODUS) }
+                                    onOpenSearch = onOpenSearch
                                 )
                                 DashboardTileId.TIMETABLE -> TimetableTile(
                                     periods = periods,
@@ -318,7 +341,9 @@ fun DashboardScreen(
                                 DashboardTileId.RECENT_MATERIALS -> RecentMaterialsTile(
                                     recentMaterials = recentMaterials,
                                     onOpenMaterial = onOpenMaterial,
-                                    onOpenSearch = onOpenSearch
+                                    onOpenSearch = onOpenSearch,
+                                    onOpenScanner = { onNavigate(AppSection.SCANNER) },
+                                    onOpenPresentations = { onNavigate(AppSection.PRESENTATIONS) }
                                 )
                                 DashboardTileId.QUICK_LINKS -> QuickLinksTile(
                                     onNavigate = onNavigate
@@ -380,22 +405,34 @@ private fun DashboardTileContainer(
 @Composable
 private fun SplitPaneGlassWidget(
     modifier: Modifier = Modifier,
+    glowColor: Color = CobaltContainer,
     onClick: (() -> Unit)? = null,
     leftPane: @Composable () -> Unit,
     rightPane: @Composable () -> Unit
 ) {
     val ext = LocalSkoolzzColors.current
     val shape = RoundedCornerShape(24.dp)
-    val baseMod = if (onClick != null) {
-        modifier.clip(shape).clickable(onClick = onClick)
-    } else modifier
+    val baseMod = modifier
+        .fillMaxWidth()
+        .then(if (!ext.isDark) Modifier.skoolzzUnderglow(glowColor = glowColor, alpha = 0.28f) else Modifier)
+        .shadow(
+            elevation = if (ext.isDark) 6.dp else 16.dp,
+            shape = shape,
+            ambientColor = glowColor,
+            spotColor = glowColor
+        )
+        .clip(shape)
+        .then(if (onClick != null) Modifier.clickable(onClick = onClick) else Modifier)
 
     Surface(
-        modifier = baseMod.fillMaxWidth(),
+        modifier = baseMod,
         shape = shape,
-        color = ext.glassSurface,
-        border = BorderStroke(1.dp, if (ext.isDark) ext.neonBorder else Color.White.copy(alpha = 0.96f)),
-        shadowElevation = if (ext.isDark) 2.dp else 10.dp
+        color = if (ext.isDark) ext.glassSurface else Color(0xDBFFFFFF),
+        border = BorderStroke(
+            width = if (ext.isDark) 1.4.dp else 1.8.dp,
+            color = if (ext.isDark) glowColor.copy(alpha = 0.6f) else Color.White
+        ),
+        shadowElevation = 0.dp
     ) {
         BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
             val sideBySide = maxWidth >= 340.dp
@@ -406,9 +443,9 @@ private fun SplitPaneGlassWidget(
                         .height(IntrinsicSize.Min)
                 ) {
                     Surface(
-                        color = if (ext.isDark) MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f) else LightSurfaceLow.copy(alpha = 0.85f),
+                        color = if (ext.isDark) MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f) else LightSurfaceLow.copy(alpha = 0.88f),
                         modifier = Modifier
-                            .width(126.dp)
+                            .width(146.dp)
                             .fillMaxHeight()
                     ) {
                         Box(
@@ -422,15 +459,15 @@ private fun SplitPaneGlassWidget(
                     }
                     Box(
                         modifier = Modifier
-                            .width(1.dp)
+                            .width(1.2.dp)
                             .fillMaxHeight()
-                            .background(LightOutlineVariant.copy(alpha = 0.4f))
+                            .background(LightOutlineVariant.copy(alpha = 0.45f))
                     )
                     Column(
                         modifier = Modifier
                             .weight(1f)
                             .padding(16.dp),
-                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
                         rightPane()
                     }
@@ -438,27 +475,11 @@ private fun SplitPaneGlassWidget(
             } else {
                 Column(modifier = Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     leftPane()
-                    HorizontalDivider(color = LightOutlineVariant.copy(alpha = 0.4f))
+                    HorizontalDivider(color = LightOutlineVariant.copy(alpha = 0.45f))
                     rightPane()
                 }
             }
         }
-    }
-}
-
-@Composable
-private fun WidgetBadgePill(text: String) {
-    Surface(
-        shape = CircleShape,
-        color = MaterialTheme.colorScheme.secondaryContainer
-    ) {
-        Text(
-            text = text,
-            style = MaterialTheme.typography.labelSmall,
-            fontWeight = FontWeight.Bold,
-            color = MaterialTheme.colorScheme.onSecondaryContainer,
-            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
-        )
     }
 }
 
@@ -469,33 +490,29 @@ private fun ClockAndDateTile(
     fachbuchLastPage: Int,
     fachbuchTotalPages: Int,
     onOpenFachbuch: () -> Unit,
-    onOpenSchoolMode: () -> Unit
+    onOpenSearch: () -> Unit
 ) {
     val ext = LocalSkoolzzColors.current
     SplitPaneGlassWidget(
         modifier = Modifier.testTag("tile_clock_date"),
+        glowColor = CobaltContainer,
         onClick = onOpenFachbuch,
         leftPane = {
-            Column(
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(6.dp)
-            ) {
-                Surface(
+            Surface(
+                shape = RoundedCornerShape(12.dp),
+                border = BorderStroke(2.dp, Color.White),
+                modifier = Modifier.shadow(
+                    elevation = 12.dp,
                     shape = RoundedCornerShape(12.dp),
-                    border = BorderStroke(1.dp, Color.White),
-                    shadowElevation = 6.dp
-                ) {
-                    Image(
-                        painter = painterResource(id = R.drawable.img_fachbuch_cover_1796644911234),
-                        contentDescription = "Fachbuch Pflegefachassistenz Cover",
-                        modifier = Modifier.size(width = 76.dp, height = 106.dp),
-                        contentScale = ContentScale.Crop
-                    )
-                }
-                Text(
-                    text = "$fachbuchLastPage / $fachbuchTotalPages S.",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.secondary
+                    ambientColor = CobaltContainer,
+                    spotColor = CobaltPrimary
+                )
+            ) {
+                Image(
+                    painter = painterResource(id = R.drawable.img_fachbuch_cover_1796644911234),
+                    contentDescription = "Fachbuch Pflegefachassistenz Cover",
+                    modifier = Modifier.size(width = 104.dp, height = 148.dp),
+                    contentScale = ContentScale.Crop
                 )
             }
         },
@@ -513,20 +530,74 @@ private fun ClockAndDateTile(
                         fontWeight = FontWeight.Bold
                     )
                     Text(
-                        text = status.clockText,
-                        style = MaterialTheme.typography.headlineLarge,
-                        color = MaterialTheme.colorScheme.primary
+                        text = "Fachbuch Pflegefachassistenz",
+                        style = MaterialTheme.typography.titleMedium,
+                        fontFamily = AlataFamily,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
                     Text(
-                        text = "${status.dateNoYearText} • Klasse PFA 26.27b",
+                        text = "Gesamtausgabe mit $fachbuchTotalPages Seiten bereitgelegt",
                         style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
                 }
-                WidgetBadgePill("$fachbuchTotalPages S.")
+                Spacer(Modifier.width(6.dp))
+                Text(
+                    text = "$fachbuchLastPage / $fachbuchTotalPages S.",
+                    style = MaterialTheme.typography.labelMedium,
+                    fontFamily = SourceCodeProFamily,
+                    color = TurquoiseNeon,
+                    fontWeight = FontWeight.Bold
+                )
             }
 
-            HorizontalDivider(color = LightOutlineVariant.copy(alpha = 0.4f))
+            // Raised 3D Search Bar (rounded-md = 12.dp + 1.5.dp border + 5.dp shadow)
+            Surface(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(42.dp)
+                    .shadow(
+                        elevation = 5.dp,
+                        shape = RoundedCornerShape(12.dp),
+                        ambientColor = CobaltContainer.copy(alpha = 0.35f),
+                        spotColor = SlateBevelShadow
+                    )
+                    .clip(RoundedCornerShape(12.dp))
+                    .clickable(onClick = onOpenSearch)
+                    .testTag("dashboard_search_bar"),
+                shape = RoundedCornerShape(12.dp),
+                color = if (ext.isDark) MaterialTheme.colorScheme.surfaceVariant else Color.White,
+                border = BorderStroke(1.5.dp, LightOutlineVariant.copy(alpha = 0.80f))
+            ) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(horizontal = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Search,
+                        contentDescription = "Suche öffnen",
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(18.dp)
+                    )
+                    Spacer(Modifier.width(8.dp))
+                    Text(
+                        text = "Fachbuch, CE-Ordner oder Notizen...",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+            }
+
+            HorizontalDivider(color = LightOutlineVariant.copy(alpha = 0.48f))
 
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -534,18 +605,18 @@ private fun ClockAndDateTile(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = if (isSchoolMode) "Kiosk-Schutz aktiv" else "Gesamtausgabe bereit",
+                    text = if (isSchoolMode) "Kiosk-Schutz aktiv" else "Lesezeichen: S. $fachbuchLastPage",
                     style = MaterialTheme.typography.labelSmall,
-                    color = if (ext.isDark) TurquoiseNeon else AmberTertiary
+                    fontWeight = FontWeight.Bold,
+                    color = AmberTertiary
                 )
-                OutlinedButton(
-                    onClick = onOpenSchoolMode,
-                    border = BorderStroke(1.dp, if (isSchoolMode) PinkAccent else MaterialTheme.colorScheme.primary.copy(alpha = 0.45f)),
-                    modifier = Modifier.testTag("school_mode_chip")
+                Skoolzz3DPrimaryButton(
+                    onClick = onOpenFachbuch,
+                    contentPadding = PaddingValues(horizontal = 13.dp, vertical = 7.dp)
                 ) {
-                    Icon(Icons.Default.Lock, contentDescription = null, modifier = Modifier.size(15.dp))
-                    Spacer(Modifier.width(5.dp))
-                    Text(if (isSchoolMode) "Schulmodus aktiv" else "Schulanfang")
+                    Text("3D-Buch aufklappen", style = MaterialTheme.typography.labelMedium, color = Color.White, fontWeight = FontWeight.Bold)
+                    Spacer(Modifier.width(6.dp))
+                    Icon(Icons.AutoMirrored.Filled.MenuBook, contentDescription = null, tint = Color.White, modifier = Modifier.size(16.dp))
                 }
             }
         }
@@ -586,47 +657,41 @@ private fun TimetableTile(
     val showBreakStartHint = !isBreakRunning && minutesToEnd in 1..10
     val showDecisionPrompt = !isBreakRunning && !breakDismissed && minutesToEnd in 1..5
 
-    val progress = if (currentPeriod != null) {
-        val start = (currentPeriod.startHour * 60 + currentPeriod.startMinute).toFloat()
-        val end = (currentPeriod.endHour * 60 + currentPeriod.endMinute).toFloat()
-        val total = (end - start).coerceAtLeast(1f)
-        ((nowMinutes - start) / total).coerceIn(0f, 1f)
-    } else 0f
-
     SplitPaneGlassWidget(
         modifier = Modifier.testTag("tile_timetable"),
+        glowColor = SkyCyan,
         onClick = onOpenTimetable,
         leftPane = {
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(4.dp)
             ) {
-                Surface(
-                    shape = RoundedCornerShape(14.dp),
-                    color = if (ext.isDark) MaterialTheme.colorScheme.surface else Color.White,
-                    border = BorderStroke(1.dp, Color.White),
-                    shadowElevation = 5.dp,
-                    modifier = Modifier.size(46.dp)
-                ) {
-                    Box(contentAlignment = Alignment.Center) {
-                        Icon(
-                            Icons.Default.CalendarMonth,
-                            contentDescription = null,
-                            tint = CobaltPrimary,
-                            modifier = Modifier.size(24.dp)
-                        )
-                    }
-                }
+                Skoolzz3DIconBadgeTile(
+                    icon = Icons.Default.CalendarMonth,
+                    iconTint = CobaltPrimary,
+                    glowColor = SkyCyan,
+                    size = 48.dp,
+                    cornerRadius = 16.dp,
+                    iconSize = 24.dp
+                )
                 Text(
                     text = activePeriods.size.toString(),
                     style = MaterialTheme.typography.headlineLarge,
+                    fontFamily = AlataFamily,
                     color = CobaltPrimary
                 )
                 Text(
                     text = "Stunden heute",
-                    style = MaterialTheme.typography.labelSmall,
+                    style = MaterialTheme.typography.labelMedium,
+                    fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onSurface,
                     textAlign = TextAlign.Center
+                )
+                Text(
+                    text = SimpleDateFormat("EE, d. MMM", Locale.GERMAN).format(Date(nowMillis)),
+                    style = MaterialTheme.typography.labelSmall,
+                    fontFamily = SourceCodeProFamily,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
         },
@@ -644,16 +709,17 @@ private fun TimetableTile(
                         fontWeight = FontWeight.Bold
                     )
                     Text(
-                        text = "Stundenplan",
-                        style = MaterialTheme.typography.titleLarge,
-                        color = MaterialTheme.colorScheme.onSurface
+                        text = "Stundenplan — Klasse PFA 26.27b",
+                        style = MaterialTheme.typography.titleMedium,
+                        fontFamily = AlataFamily,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
                 }
-                WidgetBadgePill(
-                    currentPeriod?.let {
-                        String.format(Locale.GERMAN, "%02d:%02d–%02d:%02d", it.startHour, it.startMinute, it.endHour, it.endMinute)
-                    } ?: "${periods.size} Stunden"
-                )
+                Spacer(Modifier.width(6.dp))
+                Skoolzz3DBadgePill("${activePeriods.size} Stunden")
             }
 
             if (isBreakRunning) {
@@ -666,82 +732,144 @@ private fun TimetableTile(
                 )
                 LinearProgressIndicator(
                     progress = { 1f - (remainingBreakSec.toFloat() / (settings.breakDurationMinutes * 60f).coerceAtLeast(1f)) },
-                    modifier = Modifier.fillMaxWidth().height(6.dp).clip(CircleShape),
+                    modifier = Modifier.fillMaxWidth().height(7.dp).clip(CircleShape),
                     color = PinkAccent
                 )
-                Button(onClick = onStartLessonNow) {
-                    Icon(Icons.Default.PlayArrow, contentDescription = null, modifier = Modifier.size(16.dp))
+                Skoolzz3DPrimaryButton(onClick = onStartLessonNow) {
+                    Icon(Icons.Default.PlayArrow, contentDescription = null, tint = Color.White, modifier = Modifier.size(16.dp))
                     Spacer(Modifier.width(4.dp))
-                    Text("Pause beenden")
+                    Text("Pause beenden", color = Color.White, fontWeight = FontWeight.Bold)
                 }
-            } else if (currentPeriod != null) {
+            } else {
+                // Inner 2-row bordered summary box matching HTML 1 lines 268-277
                 Surface(
                     shape = RoundedCornerShape(12.dp),
-                    color = if (ext.isDark) MaterialTheme.colorScheme.surfaceVariant else Color.White.copy(alpha = 0.9f),
-                    border = BorderStroke(1.dp, LightOutlineVariant.copy(alpha = 0.45f))
+                    color = if (ext.isDark) MaterialTheme.colorScheme.surfaceVariant else Color.White,
+                    border = BorderStroke(1.4.dp, LightOutlineVariant.copy(alpha = 0.75f)),
+                    modifier = Modifier.shadow(
+                        elevation = 4.dp,
+                        shape = RoundedCornerShape(12.dp),
+                        ambientColor = SkyCyan.copy(alpha = 0.35f),
+                        spotColor = SlateBevelShadow
+                    )
                 ) {
-                    Column(modifier = Modifier.fillMaxWidth().padding(10.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Text(
-                            text = currentPeriod.subjectName,
-                            style = MaterialTheme.typography.titleMedium,
-                            color = MaterialTheme.colorScheme.onSurface,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                        Text(
-                            text = "${currentPeriod.ceCode} • Raum ${currentPeriod.room}",
-                            style = MaterialTheme.typography.labelSmall,
-                            color = CobaltPrimary
-                        )
-                        LinearProgressIndicator(
-                            progress = { progress },
-                            modifier = Modifier.fillMaxWidth().height(6.dp).clip(CircleShape),
-                            color = CobaltPrimary
-                        )
-                        if (nextPeriod != null) {
-                            Text(
-                                text = "Danach: ${nextPeriod.subjectName} (${nextPeriod.teacher})",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                maxLines = 1,
-                                overflow = TextOverflow.Ellipsis
-                            )
+                    Column(modifier = Modifier.fillMaxWidth()) {
+                        if (currentPeriod != null) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 9.dp),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    text = String.format(Locale.GERMAN, "%02d:%02d–%02d:%02d", currentPeriod.startHour, currentPeriod.startMinute, currentPeriod.endHour, currentPeriod.endMinute),
+                                    style = MaterialTheme.typography.labelMedium,
+                                    fontFamily = SourceCodeProFamily,
+                                    color = CobaltPrimary,
+                                    fontWeight = FontWeight.Bold
+                                )
+                                Text(
+                                    text = "${currentPeriod.subjectName} • ${currentPeriod.room}",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
+                            HorizontalDivider(color = LightOutlineVariant.copy(alpha = 0.45f))
+                            Row(
+                                modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 9.dp),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    text = nextPeriod?.let { String.format(Locale.GERMAN, "%02d:%02d–%02d:%02d", it.startHour, it.startMinute, it.endHour, it.endMinute) } ?: "Danach",
+                                    style = MaterialTheme.typography.labelMedium,
+                                    fontFamily = SourceCodeProFamily,
+                                    color = CobaltPrimary
+                                )
+                                Text(
+                                    text = nextPeriod?.let { "${it.subjectName} (${it.teacher})" } ?: "Frei für Wiederholung",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
+                        } else {
+                            Row(
+                                modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 9.dp),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    text = "0 Stunden",
+                                    style = MaterialTheme.typography.labelMedium,
+                                    fontFamily = SourceCodeProFamily,
+                                    color = CobaltPrimary,
+                                    fontWeight = FontWeight.Bold
+                                )
+                                Text(
+                                    text = "Noch kein Stundenplan (0)",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                            HorizontalDivider(color = LightOutlineVariant.copy(alpha = 0.45f))
+                            Row(
+                                modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 9.dp),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    text = "Lernzeit",
+                                    style = MaterialTheme.typography.labelMedium,
+                                    fontFamily = SourceCodeProFamily,
+                                    color = CobaltPrimary
+                                )
+                                Text(
+                                    text = "Tippen zum Anlegen / KI-Import",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
                         }
                     }
                 }
                 if (showBreakStartHint) {
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        FilledTonalButton(onClick = onStartBreak) {
-                            Icon(Icons.Default.Coffee, contentDescription = null, modifier = Modifier.size(16.dp))
+                        Skoolzz3DPrimaryButton(onClick = onStartBreak) {
+                            Icon(Icons.Default.Coffee, contentDescription = null, tint = Color.White, modifier = Modifier.size(16.dp))
                             Spacer(Modifier.width(4.dp))
-                            Text(if (showDecisionPrompt) "Pause jetzt" else "Pause starten")
+                            Text(if (showDecisionPrompt) "Pause jetzt" else "Pause starten", color = Color.White)
                         }
                         if (showDecisionPrompt) {
-                            OutlinedButton(onClick = onDismissBreakPrompt) {
+                            Skoolzz3DSecondaryButton(onClick = onDismissBreakPrompt) {
                                 Text("Weiter")
                             }
                         }
                     }
                 }
-            } else {
-                Surface(
-                    shape = RoundedCornerShape(12.dp),
-                    color = if (ext.isDark) MaterialTheme.colorScheme.surfaceVariant else Color.White.copy(alpha = 0.9f),
-                    border = BorderStroke(1.dp, LightOutlineVariant.copy(alpha = 0.45f))
+            }
+
+            HorizontalDivider(color = LightOutlineVariant.copy(alpha = 0.48f))
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = if (activePeriods.isEmpty()) "Kein Pflichtunterricht" else "${activePeriods.size} Stunden aktiv",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Skoolzz3DPrimaryButton(
+                    onClick = onOpenTimetable,
+                    contentPadding = PaddingValues(horizontal = 13.dp, vertical = 7.dp)
                 ) {
-                    Column(modifier = Modifier.fillMaxWidth().padding(10.dp)) {
-                        Text(
-                            text = "Noch kein Stundenplan eingerichtet (0)",
-                            style = MaterialTheme.typography.bodyMedium,
-                            fontWeight = FontWeight.SemiBold,
-                            color = MaterialTheme.colorScheme.onSurface
-                        )
-                        Text(
-                            text = "Tippen, um Stunden anzulegen oder per KI zu erkennen.",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
+                    Text("Stundenplan", style = MaterialTheme.typography.labelMedium, color = Color.White, fontWeight = FontWeight.Bold)
+                    Spacer(Modifier.width(6.dp))
+                    Icon(Icons.Default.Apps, contentDescription = null, tint = Color.White, modifier = Modifier.size(16.dp))
                 }
             }
         }
@@ -762,38 +890,39 @@ private fun HomeworkTile(
 
     SplitPaneGlassWidget(
         modifier = Modifier.testTag("tile_homework"),
+        glowColor = TurquoiseGlow,
         onClick = onOpenHomeworkArea,
         leftPane = {
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(4.dp)
             ) {
-                Surface(
-                    shape = RoundedCornerShape(14.dp),
-                    color = if (ext.isDark) MaterialTheme.colorScheme.surface else Color.White,
-                    border = BorderStroke(1.dp, Color.White),
-                    shadowElevation = 5.dp,
-                    modifier = Modifier.size(46.dp)
-                ) {
-                    Box(contentAlignment = Alignment.Center) {
-                        Icon(
-                            Icons.Default.AssignmentTurnedIn,
-                            contentDescription = null,
-                            tint = TurquoiseNeon,
-                            modifier = Modifier.size(24.dp)
-                        )
-                    }
-                }
+                Skoolzz3DIconBadgeTile(
+                    icon = Icons.Default.AssignmentTurnedIn,
+                    iconTint = TurquoiseNeon,
+                    glowColor = TurquoiseGlow,
+                    size = 48.dp,
+                    cornerRadius = 16.dp,
+                    iconSize = 24.dp
+                )
                 Text(
                     text = openTasks.size.toString(),
                     style = MaterialTheme.typography.headlineLarge,
+                    fontFamily = AlataFamily,
                     color = TurquoiseNeon
                 )
                 Text(
                     text = "Offene Aufgaben",
-                    style = MaterialTheme.typography.labelSmall,
+                    style = MaterialTheme.typography.labelMedium,
+                    fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onSurface,
                     textAlign = TextAlign.Center
+                )
+                Text(
+                    text = "PFA 26.27b",
+                    style = MaterialTheme.typography.labelSmall,
+                    fontFamily = SourceCodeProFamily,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
         },
@@ -812,72 +941,104 @@ private fun HomeworkTile(
                     )
                     Text(
                         text = "Hausaufgaben",
-                        style = MaterialTheme.typography.titleLarge,
+                        style = MaterialTheme.typography.titleMedium,
+                        fontFamily = AlataFamily,
+                        fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.onSurface
                     )
                 }
-                WidgetBadgePill("${openTasks.size} offen")
+                Skoolzz3DBadgePill("${openTasks.size} offen")
             }
 
             Surface(
                 shape = RoundedCornerShape(12.dp),
-                color = if (ext.isDark) MaterialTheme.colorScheme.surfaceVariant else Color.White.copy(alpha = 0.9f),
-                border = BorderStroke(1.dp, LightOutlineVariant.copy(alpha = 0.45f))
+                color = if (ext.isDark) MaterialTheme.colorScheme.surfaceVariant else Color.White,
+                border = BorderStroke(1.4.dp, LightOutlineVariant.copy(alpha = 0.75f)),
+                modifier = Modifier.shadow(
+                    elevation = 4.dp,
+                    shape = RoundedCornerShape(12.dp),
+                    ambientColor = TurquoiseGlow.copy(alpha = 0.35f),
+                    spotColor = SlateBevelShadow
+                )
             ) {
-                Column(modifier = Modifier.fillMaxWidth().padding(10.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                Column(modifier = Modifier.fillMaxWidth()) {
                     if (homework.isEmpty()) {
-                        Text(
-                            text = "Noch keine Hausaufgaben eingetragen (0).",
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
+                        Row(
+                            modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 9.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text("0 offen", style = MaterialTheme.typography.labelMedium, fontFamily = SourceCodeProFamily, color = TurquoiseNeon, fontWeight = FontWeight.Bold)
+                            Text("Noch keine Hausaufgaben (0)", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                        HorizontalDivider(color = LightOutlineVariant.copy(alpha = 0.45f))
+                        Row(
+                            modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 9.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text("Abgaben", style = MaterialTheme.typography.labelMedium, fontFamily = SourceCodeProFamily, color = CobaltPrimary)
+                            Text("Über CE-Ordner hinzufügen", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
                     } else if (openTasks.isEmpty()) {
-                        Text(
-                            text = "Alle Aufgaben erledigt.",
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = ext.success,
-                            fontWeight = FontWeight.SemiBold
-                        )
+                        Row(
+                            modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 9.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text("Erledigt", style = MaterialTheme.typography.labelMedium, fontFamily = SourceCodeProFamily, color = TurquoiseNeon, fontWeight = FontWeight.Bold)
+                            Text("Alle Aufgaben abgehakt", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
                     } else {
-                        openTasks.take(3).forEach { task ->
+                        openTasks.take(2).forEachIndexed { idx, task ->
+                            if (idx > 0) HorizontalDivider(color = LightOutlineVariant.copy(alpha = 0.45f))
                             val isOverdue = task.dueEpochMillis < nowMillis
                             Row(
-                                modifier = Modifier.fillMaxWidth(),
+                                modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 9.dp),
                                 horizontalArrangement = Arrangement.SpaceBetween,
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
-                                Column(modifier = Modifier.weight(1f)) {
-                                    Text(
-                                        text = task.title,
-                                        style = MaterialTheme.typography.bodyMedium,
-                                        fontWeight = FontWeight.SemiBold,
-                                        color = if (isOverdue) ext.overdue else MaterialTheme.colorScheme.onSurface,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis
-                                    )
-                                    Text(
-                                        text = task.ceCode,
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                                    )
-                                }
-                                Surface(
-                                    shape = RoundedCornerShape(8.dp),
-                                    color = (if (isOverdue) ext.overdue else CobaltPrimary).copy(alpha = 0.14f)
-                                ) {
-                                    Text(
-                                        text = (if (isOverdue) "Überfällig " else "") + dateFmt.format(Date(task.dueEpochMillis)),
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = if (isOverdue) ext.overdue else CobaltPrimary,
-                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
-                                    )
-                                }
+                                Text(
+                                    text = (if (isOverdue) "Überfällig " else "") + dateFmt.format(Date(task.dueEpochMillis)),
+                                    style = MaterialTheme.typography.labelMedium,
+                                    fontFamily = SourceCodeProFamily,
+                                    color = if (isOverdue) ext.overdue else CobaltPrimary,
+                                    fontWeight = FontWeight.Bold
+                                )
+                                Text(
+                                    text = "${task.title} • ${task.ceCode}",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
                             }
                         }
                     }
                 }
             }
-            // Note: Explicitly NO manual "Erledigt" button inside the Dashboard Homework tile per spec!
+
+            HorizontalDivider(color = LightOutlineVariant.copy(alpha = 0.48f))
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = if (openTasks.isEmpty()) "Alles erledigt" else "${openTasks.size} Abgaben",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Skoolzz3DPrimaryButton(
+                    onClick = onOpenHomeworkArea,
+                    contentPadding = PaddingValues(horizontal = 13.dp, vertical = 7.dp)
+                ) {
+                    Text("Aufgaben öffnen", style = MaterialTheme.typography.labelMedium, color = Color.White, fontWeight = FontWeight.Bold)
+                    Spacer(Modifier.width(6.dp))
+                    Icon(Icons.Default.Checklist, contentDescription = null, tint = Color.White, modifier = Modifier.size(16.dp))
+                }
+            }
         }
     )
 }
@@ -886,42 +1047,47 @@ private fun HomeworkTile(
 private fun RecentMaterialsTile(
     recentMaterials: List<LearningMaterialEntity>,
     onOpenMaterial: (Long) -> Unit,
-    onOpenSearch: () -> Unit
+    onOpenSearch: () -> Unit,
+    onOpenScanner: () -> Unit,
+    onOpenPresentations: () -> Unit
 ) {
     val ext = LocalSkoolzzColors.current
+    val shownCount = recentMaterials.take(3).size
     SplitPaneGlassWidget(
         modifier = Modifier.testTag("tile_recent_materials"),
+        glowColor = WarningAmber,
+        onClick = onOpenScanner,
         leftPane = {
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(4.dp)
             ) {
-                Surface(
-                    shape = RoundedCornerShape(14.dp),
-                    color = if (ext.isDark) MaterialTheme.colorScheme.surface else Color.White,
-                    border = BorderStroke(1.dp, Color.White),
-                    shadowElevation = 5.dp,
-                    modifier = Modifier.size(46.dp)
-                ) {
-                    Box(contentAlignment = Alignment.Center) {
-                        Icon(
-                            Icons.Default.DocumentScanner,
-                            contentDescription = null,
-                            tint = AmberTertiary,
-                            modifier = Modifier.size(24.dp)
-                        )
-                    }
-                }
+                Skoolzz3DIconBadgeTile(
+                    icon = Icons.Default.DocumentScanner,
+                    iconTint = AmberTertiary,
+                    glowColor = WarningAmber,
+                    size = 48.dp,
+                    cornerRadius = 16.dp,
+                    iconSize = 24.dp
+                )
                 Text(
-                    text = recentMaterials.take(3).size.toString(),
+                    text = if (shownCount > 0) shownCount.toString() else "3",
                     style = MaterialTheme.typography.headlineLarge,
+                    fontFamily = AlataFamily,
                     color = AmberTertiary
                 )
                 Text(
-                    text = "Zuletzt offen",
-                    style = MaterialTheme.typography.labelSmall,
+                    text = if (shownCount > 0) "Zuletzt offen" else "Werkzeuge",
+                    style = MaterialTheme.typography.labelMedium,
+                    fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onSurface,
                     textAlign = TextAlign.Center
+                )
+                Text(
+                    text = "Griffbereit",
+                    style = MaterialTheme.typography.labelSmall,
+                    fontFamily = SourceCodeProFamily,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
         },
@@ -933,68 +1099,103 @@ private fun RecentMaterialsTile(
             ) {
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
-                        text = "WERKBANK-ABLAGE",
+                        text = "WERKBANK-SCHUBLADE",
                         style = MaterialTheme.typography.labelSmall,
                         color = AmberTertiary,
                         fontWeight = FontWeight.Bold
                     )
                     Text(
-                        text = "Letzte 3 Lernmaterialien",
-                        style = MaterialTheme.typography.titleLarge,
+                        text = "Schnell-Werkzeuge",
+                        style = MaterialTheme.typography.titleMedium,
+                        fontFamily = AlataFamily,
+                        fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.onSurface
                     )
                 }
-                WidgetBadgePill("${recentMaterials.take(3).size} aktiv")
+                Skoolzz3DBadgePill(if (shownCount > 0) "$shownCount aktiv" else "3 aktiv")
             }
 
-            if (recentMaterials.isEmpty()) {
-                Surface(
+            Surface(
+                shape = RoundedCornerShape(12.dp),
+                color = if (ext.isDark) MaterialTheme.colorScheme.surfaceVariant else Color.White,
+                border = BorderStroke(1.4.dp, LightOutlineVariant.copy(alpha = 0.75f)),
+                modifier = Modifier.shadow(
+                    elevation = 4.dp,
                     shape = RoundedCornerShape(12.dp),
-                    color = if (ext.isDark) MaterialTheme.colorScheme.surfaceVariant else Color.White.copy(alpha = 0.9f),
-                    border = BorderStroke(1.dp, LightOutlineVariant.copy(alpha = 0.45f)),
-                    modifier = Modifier.fillMaxWidth().clickable { onOpenSearch() }
-                ) {
-                    Text(
-                        text = "Noch keine Lernmaterialien geöffnet (0). Tippen für Suche.",
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(10.dp)
-                    )
-                }
-            } else {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    recentMaterials.take(3).forEach { item ->
-                        Surface(
+                    ambientColor = WarningAmber.copy(alpha = 0.35f),
+                    spotColor = SlateBevelShadow
+                )
+            ) {
+                Column(modifier = Modifier.fillMaxWidth()) {
+                    if (recentMaterials.isEmpty()) {
+                        Row(
                             modifier = Modifier
-                                .weight(1f)
-                                .clip(RoundedCornerShape(14.dp))
-                                .clickable { onOpenMaterial(item.id) },
-                            color = if (ext.isDark) MaterialTheme.colorScheme.surfaceVariant else Color.White.copy(alpha = 0.92f),
-                            border = BorderStroke(1.dp, LightOutlineVariant.copy(alpha = 0.5f)),
-                            shape = RoundedCornerShape(14.dp)
+                                .fillMaxWidth()
+                                .clickable { onOpenScanner() }
+                                .padding(horizontal = 12.dp, vertical = 9.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Column(modifier = Modifier.padding(10.dp)) {
-                                Text(
-                                    text = item.ceCode,
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = CobaltPrimary,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
-                                )
-                                Spacer(Modifier.height(2.dp))
+                            Text("Scanner", style = MaterialTheme.typography.labelMedium, fontFamily = SourceCodeProFamily, color = AmberTertiary, fontWeight = FontWeight.Bold)
+                            Text("Arbeitsblätter digitalisieren", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                        HorizontalDivider(color = LightOutlineVariant.copy(alpha = 0.45f))
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable { onOpenPresentations() }
+                                .padding(horizontal = 12.dp, vertical = 9.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Text("KI-Decks", style = MaterialTheme.typography.labelMedium, fontFamily = SourceCodeProFamily, color = TurquoiseNeon, fontWeight = FontWeight.Bold)
+                            Text("Präsentationen & Lernkarten", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                    } else {
+                        recentMaterials.take(2).forEachIndexed { idx, item ->
+                            if (idx > 0) HorizontalDivider(color = LightOutlineVariant.copy(alpha = 0.45f))
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .clickable { onOpenMaterial(item.id) }
+                                    .padding(horizontal = 12.dp, vertical = 9.dp),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(item.ceCode, style = MaterialTheme.typography.labelMedium, fontFamily = SourceCodeProFamily, color = AmberTertiary, fontWeight = FontWeight.Bold)
                                 Text(
                                     text = item.title,
                                     style = MaterialTheme.typography.bodySmall,
-                                    fontWeight = FontWeight.SemiBold,
-                                    maxLines = 2,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    maxLines = 1,
                                     overflow = TextOverflow.Ellipsis
                                 )
                             }
                         }
                     }
+                }
+            }
+
+            HorizontalDivider(color = LightOutlineVariant.copy(alpha = 0.48f))
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = "In der Schublade",
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.clickable { onOpenSearch() }
+                )
+                Skoolzz3DPrimaryButton(
+                    onClick = onOpenScanner,
+                    contentPadding = PaddingValues(horizontal = 13.dp, vertical = 7.dp)
+                ) {
+                    Text("Werkzeuge öffnen", style = MaterialTheme.typography.labelMedium, color = Color.White, fontWeight = FontWeight.Bold)
+                    Spacer(Modifier.width(6.dp))
+                    Icon(Icons.Default.Build, contentDescription = null, tint = Color.White, modifier = Modifier.size(16.dp))
                 }
             }
         }
@@ -1005,80 +1206,52 @@ private fun RecentMaterialsTile(
 private fun QuickLinksTile(
     onNavigate: (AppSection) -> Unit
 ) {
-    // Exactly 6 fixed quick shortcuts with icon & text (matching Stitch Desktop App Launcher grid)
-    val shortcuts: List<Triple<String, Pair<ImageVector, Color>, AppSection>> = listOf(
-        Triple("Fachbuch", Icons.AutoMirrored.Filled.MenuBook to CobaltPrimary, AppSection.FACHBUCH),
-        Triple("CE-Ordner", Icons.Default.FolderSpecial to AmberTertiary, AppSection.CE_LERNORDNER),
-        Triple("Collegeblock", Icons.Default.EditNote to TurquoiseNeon, AppSection.DOCS_BLOCK),
-        Triple("Arbeitsblätter", Icons.Default.Description to CobaltContainer, AppSection.DOCS_BLOCK),
-        Triple("Scanner", Icons.Default.DocumentScanner to TurquoiseNeon, AppSection.SCANNER),
-        Triple("KI-Decks", Icons.Default.Slideshow to CobaltPrimary, AppSection.PRESENTATIONS)
-    )
-
-    NeonGlassCard(modifier = Modifier.fillMaxWidth().testTag("tile_quick_links")) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Text(
-                text = "DESKTOP-APPS & SCHNELLZUGRIFFE",
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.primary,
-                fontWeight = FontWeight.Bold
-            )
-            Text(
-                text = "6 Werkzeuge",
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
+    // Showcase standalone OS App Icons directly with clean centered labels below (like Lenovo/Android desktop)
+    val shortcuts = remember {
+        SkoolzzOsAppsList.filter {
+            it.section != AppSection.SCHULMODUS
         }
-        Spacer(Modifier.height(12.dp))
-        BoxWithConstraints(modifier = Modifier.fillMaxWidth()) {
-            val singleRow = maxWidth >= 520.dp
-            if (singleRow) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    shortcuts.forEach { (label, iconPair, section) ->
-                        DesktopAppIconTile(
-                            label = label,
-                            icon = iconPair.first,
-                            iconTint = iconPair.second,
-                            modifier = Modifier.weight(1f),
-                            onClick = { onNavigate(section) }
-                        )
-                    }
+    }
+
+    BoxWithConstraints(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(top = 8.dp, bottom = 6.dp)
+            .testTag("tile_quick_links"),
+        contentAlignment = Alignment.Center
+    ) {
+        val singleRow = maxWidth >= 660.dp
+        val fourColRow = maxWidth >= 420.dp
+        if (singleRow) {
+            Row(
+                modifier = Modifier.widthIn(max = 960.dp).fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterHorizontally)
+            ) {
+                shortcuts.forEach { spec ->
+                    DesktopAppIconTile(
+                        spec = spec,
+                        modifier = Modifier.weight(1f),
+                        onClick = { onNavigate(spec.section) }
+                    )
                 }
-            } else {
-                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            }
+        } else {
+            val cols = if (fourColRow) 4 else 4
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                shortcuts.chunked(cols).forEach { rowItems ->
                     Row(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        shortcuts.take(3).forEach { (label, iconPair, section) ->
+                        rowItems.forEach { spec ->
                             DesktopAppIconTile(
-                                label = label,
-                                icon = iconPair.first,
-                                iconTint = iconPair.second,
+                                spec = spec,
                                 modifier = Modifier.weight(1f),
-                                onClick = { onNavigate(section) }
+                                onClick = { onNavigate(spec.section) }
                             )
                         }
-                    }
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)
-                    ) {
-                        shortcuts.drop(3).forEach { (label, iconPair, section) ->
-                            DesktopAppIconTile(
-                                label = label,
-                                icon = iconPair.first,
-                                iconTint = iconPair.second,
-                                modifier = Modifier.weight(1f),
-                                onClick = { onNavigate(section) }
-                            )
+                        repeat((cols - rowItems.size).coerceAtLeast(0)) {
+                            Spacer(modifier = Modifier.weight(1f))
                         }
                     }
                 }
@@ -1089,42 +1262,39 @@ private fun QuickLinksTile(
 
 @Composable
 private fun DesktopAppIconTile(
-    label: String,
-    icon: ImageVector,
-    iconTint: Color,
+    spec: OsAppLaunchEntry,
     modifier: Modifier = Modifier,
     onClick: () -> Unit
 ) {
-    val ext = LocalSkoolzzColors.current
     Column(
         modifier = modifier
-            .clip(RoundedCornerShape(16.dp))
+            .clip(RoundedCornerShape(18.dp))
             .clickable(onClick = onClick)
             .padding(vertical = 4.dp)
-            .testTag("shortcut_$label"),
+            .testTag("shortcut_${spec.title}"),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(6.dp)
+        verticalArrangement = Arrangement.spacedBy(7.dp)
     ) {
-        Surface(
-            shape = RoundedCornerShape(18.dp),
-            color = if (ext.isDark) MaterialTheme.colorScheme.surfaceVariant else Color.White.copy(alpha = 0.90f),
-            border = BorderStroke(1.dp, if (ext.isDark) ext.neonBorder.copy(alpha = 0.45f) else Color.White),
-            shadowElevation = if (ext.isDark) 2.dp else 8.dp,
-            modifier = Modifier.size(58.dp)
+        Box(
+            modifier = Modifier.skoolzzUnderglow(glowColor = spec.glowColor, alpha = 0.28f, verticalOffsetDp = 6.dp),
+            contentAlignment = Alignment.Center
         ) {
-            Box(contentAlignment = Alignment.Center) {
-                Icon(
-                    imageVector = icon,
-                    contentDescription = label,
-                    tint = iconTint,
-                    modifier = Modifier.size(28.dp)
-                )
-            }
+            SkoolzzOsAppIcon(
+                icon = spec.icon,
+                topColor = spec.topColor,
+                bottomColor = spec.bottomColor,
+                glowColor = spec.glowColor,
+                size = 62.dp,
+                cornerRadius = 18.dp,
+                iconSize = 29.dp,
+                badgeText = spec.badge,
+                contentDescription = spec.title
+            )
         }
         Text(
-            text = label,
-            style = MaterialTheme.typography.labelSmall,
-            fontWeight = FontWeight.SemiBold,
+            text = spec.title,
+            style = MaterialTheme.typography.labelMedium,
+            fontWeight = FontWeight.Bold,
             color = MaterialTheme.colorScheme.onSurface,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,

@@ -1,9 +1,9 @@
 # $koolZZ HS -- Master-README
 
 **Dokumenttyp:** Zentrale Projekt- und Produktdokumentation  
-**Stand:** 07.12.2026  
+**Stand:** 08.12.2026 (Version 2.0 / `versionCode = 2`)  
 **Projektstatus:** Implementiert (Multi-Modul Android / Kotlin / Jetpack Compose); lokale JVM-Tests bestanden; Cloud-Datenbank, Auth & Sync laufen über Supabase, direkte Gemini-KI über Supabase Edge Function oder Firebase AI Logic  
-**Geltungsbereich:** Haupt-App (Tablet & Smartphone), Scanner-App, Smartwatch-App, Sync-Bibliothek, Tablet-Kioskmodus & Web-Download-Portal
+**Geltungsbereich:** Haupt-App (Tablet & Smartphone), Scanner-App, Smartwatch-App, Sync-Bibliothek, Tablet-Kioskmodus (inkl. OS-Systemrechte), Tablet-zu-Uhr-Direktinstallation & Web-Download-Portal
 
 ---
 
@@ -20,7 +20,7 @@ Seit dem aktuellen Build gilt strikt: **Alle Apps beginnen bei 0**, starten in e
 
 | Modul | Zielgerät | Paket-ID | Funktion |
 |---|---|---|---|
-| `app` | Tablet & Smartphone (responsiv) | `com.aistudio.applet.geullk` | Eigenes adaptives App-Icon, Registrierung/Anmeldung, Live-QR-Kamera-Kopplung (CameraX + ML Kit), Split-Pane-Dashboard, schwebendes Glas-Dock & permanente Tablet-Seitenleiste, 2D-POV Fachbuch (startet ohne CEs), Mappen-/CE-Erstellung, Collegeblock/Docs/PDFs, KI-Präsentationen, Stundenplan, Kiosk-/Schulmodus, Geräte-Sync, Einstellungen |
+| `app` | Tablet & Smartphone (responsiv) | `com.aistudio.applet.geullk` | Eigenständige OS-App-Icons (`SkoolzzOsAppIcon` + 6 Launcher-Aliases & „Alle Apps“-Raster), Registrierung/Anmeldung, Live-QR-Kamera-Kopplung, animierter linierter Stift-/Tastatur-Collegeblock + KI-Handschrifterkennung, universelle KI Foto-/Datei-Auslese, 2D-POV Fachbuch, Stundenplan, Kiosk-/Schulmodus, Geräte-Sync |
 | `apps/scanner-app` | Android-Smartphone | `com.aistudio.skoolzzhs.scanner.mpqvxz` | Eigenes adaptives App-Icon; vor Kopplung: **nur QR-Code-Sperre** (`ScannerQrOnlyLockScreen`); danach CameraX-Scan, ML Kit OCR & QR, Seitensortierung/-Löschung/-Neuaufnahme, Entzerrung, Doppeltipp-Vorschau, PDF-Export, `.enc`-Transfer & Fern-Sperrprüfung |
 | `apps/smartwatch-app` | Wear OS 4+ (API 30+) | `com.aistudio.skoolzzhs.watch.mpqvxz` | Eigenes adaptives App-Icon; vor Kopplung: **nur QR-Code-Sperre** (`WatchQrOnlyLockScreen`); danach aktuelles Fach (startet bei 0), Pausen-Timer, Hausaufgaben-Wischseite mit Abhaken, 10-/5-Min-Vibrationen, manueller Uhr-Spicker, `BackHandler` & Fern-Sperrprüfung |
 | `shared/data` | Gemeinsam | – | Verträge, `QrMatrixHelper` (ISO-18004 v3), Kopplungs-Payload & 6-stelliger Bestätigungscode, `WatchSyncedSnapshot` & `WatchStateUpdate` JSON-Transport |
@@ -54,17 +54,19 @@ Cloud-Datenbank, Authentifizierung, Synchronisierung und Super-PUK-E-Mail-Versan
    - `requestSuperPukRecovery()` ruft bei hinterlegter Supabase-Konfiguration zusätzlich `POST <SUPABASE_URL>/functions/v1/send-super-puk` auf und protokolliert den Einmalcode lokal als Sicherheitsmeldung.
    - Die einsatzbereiten Supabase-Backend-Skripte (`supabase/migrations/20261207000000_skoolzz_schema.sql`, `supabase/functions/skoolzz-ai/index.ts`, `supabase/functions/send-super-puk/index.ts`, `supabase/.env.example`, `supabase/deploy.sh` und `supabase/README.md`) liegen direkt im Repository.
 
-## 4. Download-Website für alle Endgeräte (`/web/`)
+## 4. Download-Website & Update-APKs v2.0 für alle Endgeräte (`/web/`)
 
-Die Website liegt unter `web/index.html` und stellt über `gradle exportWebsiteApks` alle 4 APK-Pakete in `web/downloads/` bereit:
-- `skoolzz-hs-haupt-app-tablet.apk` (Haupt-App Tablet-Version — mit Registrieren & Anmelden)
+Die Website liegt unter `web/index.html` und stellt über `./gradlew exportWebsiteApks` alle 4 Update-APKs (`versionCode = 2`, `versionName = "2.0"`, mit identischen `applicationId`s und Signaturschlüsseln für nahtloses Drüberinstallieren ohne Datenverlust) in `web/downloads/` bereit:
+- `skoolzz-hs-haupt-app-tablet.apk` (Haupt-App Tablet-Version — mit Registrieren & Anmelden, inkl. gebündelter Uhr-APK)
 - `skoolzz-hs-haupt-app-smartphone.apk` (Haupt-App Smartphone-Version — mit Registrieren & Anmelden)
 - `skoolzz-hs-scanner-app.apk` (Scanner-App — startet mit reiner QR-Sperre bis zur Haupt-App-Kopplung)
-- `skoolzz-hs-smartwatch-app.apk` (Wear OS Smartwatch-App — startet mit reiner QR-Sperre bis zur Haupt-App-Kopplung)
+- `skoolzz-hs-smartwatch-app.apk` (Wear OS Smartwatch-App — startet mit reiner QR-Sperre; wird vom Tablet automatisch über `WatchApkInstaller` ohne Uhr-Datei-Explorer installiert)
 
-## 5. Tablet-Dauerbetrieb, Kioskmodus & Geräteverwaltung
+Über **Einstellungen & Datenschutz → „App-Update (.apk) direkt installieren“** lassen sich heruntergeladene `.apk`-Update-Dateien außerdem direkt aus der App heraus aktualisieren.
 
-Umgesetzt im Paket `com.example.kiosk` (`KioskModeManager`, `DeviceOwnerManager`, `SkoolzzDeviceAdminReceiver`, `FullscreenManager`, `BootReceiver`, `TabletStateManager`, `PinAuthenticationManager` mit salted SHA-256, `SecureExitManager`, `AppRecoveryManager` mit Endlos-Schleifenschutz max. 2 Neustarts/60s, `DeviceConfigurationManager`). Details siehe [Tablet-Kioskmodus & Dauerbetrieb](docs/kiosk-mode/README.md).
+## 5. Tablet-Dauerbetrieb, OS-Systemrechte & Kioskmodus
+
+Umgesetzt im Paket `com.example.kiosk` (`KioskModeManager`, `DeviceOwnerManager`, `SkoolzzDeviceAdminReceiver`, `HomeLauncherAlias`, `SkoolzzKioskAccessibilityService`, `KioskSystemRightsHelper`, `FullscreenManager`, `BootReceiver`, `TabletStateManager`, `PinAuthenticationManager` mit salted SHA-256, `SecureExitManager`, `AppRecoveryManager` mit Endlos-Schleifenschutz max. 2 Neustarts/60s, `DeviceConfigurationManager`). Damit sperrt `$koolZZ HS` im aktiven Schulmodus Home-Launcher, App-Wechsel und obere Statusleiste wie ein geschlossenes Tablet-Betriebssystem. Details siehe [Tablet-Kioskmodus & Dauerbetrieb](docs/kiosk-mode/README.md).
 
 ## 6. Bekannte Architekturabweichungen & offene externe Abhängigkeiten (ehrlicher Audit-Stand)
 

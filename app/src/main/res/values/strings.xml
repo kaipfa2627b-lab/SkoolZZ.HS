@@ -11,4 +11,5 @@
     <string name="privacy_mode_blocked">Datenschutzmodus aktiv: Externe KI-Verarbeitung ist blockiert.</string>
     <string name="scanner_notification_channel">Scanner &amp; Lernhinweise</string>
     <string name="scanner_open_in_main">In $koolZZ HS öffnen</string>
+    <string name="kiosk_accessibility_description">Sperrt im aktiven Schulmodus den Wechsel zu anderen Apps oder Systemmenüs, sodass das Tablet wie eine fokussierte Lern-Oberfläche arbeitet.</string>
 </resources>

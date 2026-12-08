@@ -1,6 +1,6 @@
 # $koolZZ HS Scanner -- Smartphone-App
 
-**Stand:** 07.12.2026  
+**Stand:** 08.12.2026 (`versionCode = 2` / `v2.0`)  
 **Zielgerät:** Android-Smartphone (`apps/scanner-app`, Paket `com.aistudio.skoolzzhs.scanner.mpqvxz`)
 
 ## Implementierte Funktionen
